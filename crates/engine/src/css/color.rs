@@ -8,12 +8,15 @@ use std::rc::Rc;
 
 mod hsl;
 mod math;
+mod names;
+mod spaces;
 
 #[derive(Clone)]
 pub(super) enum Color {
     Current,
     Rgba(u32),
     Calculated(Rc<[Channel; 4]>),
+    Mixed(Rc<spaces::Mix>),
 }
 
 impl Color {
@@ -34,10 +37,18 @@ impl Color {
                 if args.len() > super::calc::MAX_BYTES {
                     return None;
                 }
-                return Model::parse(name)?.color(&tokenize(args));
+                let tokens = tokenize(args);
+                return match Model::parse(name) {
+                    Some(model) => model.color(&tokens),
+                    None => spaces::function(&name.to_ascii_lowercase(), &tokens),
+                };
             }
             [Expanded(name, args)] => {
-                return Model::parse(name)?.color(&super::variables::tokens(args)?);
+                let tokens = super::variables::tokens(args)?;
+                return match Model::parse(name) {
+                    Some(model) => model.color(&tokens),
+                    None => spaces::function(&name.to_ascii_lowercase(), &tokens),
+                };
             }
             [Name(name)] => match name.to_ascii_lowercase().as_str() {
                 "currentcolor" => return Some(Self::Current),
@@ -59,7 +70,7 @@ impl Color {
                 "teal" => 0x008080ff,
                 "aqua" | "cyan" => 0x00ffffff,
                 "orange" => 0xffa500ff,
-                _ => return None,
+                name => names::named(name).or_else(|| names::system(name))?,
             },
             _ => return None,
         };
@@ -71,6 +82,7 @@ impl Color {
             Self::Current => current,
             Self::Rgba(value) => value,
             Self::Calculated(channels) => rgba(&channels, em, rem),
+            Self::Mixed(mix) => mix.resolve(current, em, rem),
         }
     }
 }

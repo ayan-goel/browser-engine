@@ -34,10 +34,10 @@ impl Fit {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct Position([Axis; 2]);
+pub(super) struct Position(pub [Axis; 2]);
 
 #[derive(Clone, Copy)]
-struct Axis {
+pub(super) struct Axis {
     amount: Measure,
     far: bool,
 }
@@ -63,7 +63,7 @@ fn edge(token: Token<'_>, horizontal: bool) -> Option<bool> {
     }
 }
 
-fn component(token: Token<'_>, horizontal: bool) -> Option<Axis> {
+pub(super) fn component(token: Token<'_>, horizontal: bool) -> Option<Axis> {
     match token {
         Token::Name(word) | Token::EscapedName(word) if escaped::matches(word, "center") => {
             Some(CENTER)
@@ -80,6 +80,18 @@ fn component(token: Token<'_>, horizontal: bool) -> Option<Axis> {
 }
 
 impl Position {
+    pub(super) const CENTER: Self = Self([CENTER; 2]);
+    pub(super) const START: Self = Self(
+        [Axis {
+            amount: Measure::Px(0.),
+            far: false,
+        }; 2],
+    );
+
+    pub(super) fn compute(self, em: f64, rem: f64) -> [Offset; 2] {
+        self.0.map(|axis| axis.compute(em, rem))
+    }
+
     pub(super) fn parse(tokens: &[Token<'_>]) -> Option<Self> {
         use Token::Space;
         let pair = match *tokens {
@@ -124,9 +136,23 @@ impl Offset {
     pub(crate) fn resolve(self, spare: f64) -> f64 {
         self.fraction * spare + self.px
     }
+
+    /// The same along a length in device pixels.
+    pub(crate) fn scaled(self, whole: f64, zoom: f64) -> f64 {
+        self.fraction * whole + self.px * zoom
+    }
+
+    pub(super) fn new(amount: Measure, em: f64, rem: f64) -> Self {
+        Axis { amount, far: false }.compute(em, rem)
+    }
 }
 
 impl Axis {
+    /// This far in from the side the keyword names.
+    pub(super) fn inset(self, amount: Measure) -> Self {
+        Self { amount, ..self }
+    }
+
     fn compute(self, em: f64, rem: f64) -> Offset {
         // Bound extreme offsets before they multiply a scaled image.
         // Values beyond the layout range stay outside ordinary viewports.

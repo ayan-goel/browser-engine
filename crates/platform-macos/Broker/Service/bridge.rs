@@ -103,6 +103,7 @@ impl Document {
                 MediaType::Jpeg => 4,
                 MediaType::Gif => 5,
                 MediaType::Svg => 6,
+                MediaType::Webp => 7,
             },
             style_blocks: if kind.is_none() {
                 self.client.style_blocks(self.id)?

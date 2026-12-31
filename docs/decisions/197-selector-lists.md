@@ -11,7 +11,7 @@ quoted strings retain their own punctuation. An unclosed group can
 consume the rest of the sheet. Balanced errors leave later rules intact.
 
 Accept the unescaped ASCII case variants of `:is()`, `:where()` and
-`:not()`. Require a complete [compound](../../crates/engine/src/css/selector/compound.rs)
+`:not()`. Require a complete [compound](../../crates/engine/src/css/selector/simple.rs)
 in each argument. Child and descendant combinators remain available
 outside the functions. Inside, reject combinators, relative selectors,
 pseudo-elements, escapes and other unsupported syntax. Keeping only

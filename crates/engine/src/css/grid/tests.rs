@@ -61,13 +61,10 @@ fn unsupported_grid_values_are_rejected_as_a_unit() {
         "10px -1px",
         "3",
         "1fr -1fr",
-        "[a] 10px",
-        "10px [a]",
         "subgrid",
         "masonry",
         "none 1px",
         "1px inherit",
-        "fit-content(10px)",
         "minmax(1fr,10px)",
         "minmax(1px)",
         "minmax(1px,2px,3px)",
@@ -83,7 +80,6 @@ fn unsupported_grid_values_are_rejected_as_a_unit() {
         "repeat(2,)",
         "repeat(2)",
         "repeat(2 1px)",
-        "repeat(2,[a] 1px)",
         "repeat(2,repeat(2,1px))",
         "repeat(auto-fill,1fr)",
         "repeat(auto-fill,auto)",
@@ -92,7 +88,6 @@ fn unsupported_grid_values_are_rejected_as_a_unit() {
         "repeat(auto-fill,1px) auto",
         "repeat(auto-fill,1px) repeat(auto-fit,1px)",
         "1px / 2px",
-        "calc(1px * 2)",
         "",
     ] {
         for name in ["columns", "rows"] {
@@ -103,20 +98,21 @@ fn unsupported_grid_values_are_rejected_as_a_unit() {
     for bad in [
         "grid-auto-rows:none",
         "grid-auto-rows:repeat(2,1px)",
-        "grid-auto-columns:[a]",
-        "grid-auto-flow:dense",
-        "grid-auto-flow:row dense",
         "grid-auto-flow:row column",
         "grid-column:0",
         "grid-column:1.5",
         "grid-column:1px",
-        "grid-column:a",
         "grid-column:span",
         "grid-column:span 0",
         "grid-column:span -2",
         "grid-column:span a",
         "grid-column:span 2 a",
         "grid-column:span span",
+        "grid-column:a b",
+        "grid-area:1 / 2 / 3 / 4 / 5",
+        "grid-template-areas:'a b' 'c'",
+        "grid-template:1px / 2px / 3px",
+        "place-items:center nowhere",
         "grid-column:1 2",
         "grid-column:1 / 2 / 3",
         "grid-column:1 /",
@@ -124,12 +120,7 @@ fn unsupported_grid_values_are_rejected_as_a_unit() {
         "grid-column:1 / inherit",
         "grid-column-start:1 / 2",
         "grid-row-end:auto auto",
-        "grid-area:1 / 2",
-        "grid-template-areas:none",
-        "grid-template:none",
         "grid-foo:initial",
-        "grid:none",
-        "place-items:center",
         "justify-items:auto",
         "justify-items:legacy",
         "justify-items:safe center",
@@ -138,7 +129,7 @@ fn unsupported_grid_values_are_rejected_as_a_unit() {
     ] {
         assert!(declarations(bad).is_empty(), "{bad}");
     }
-    let page = "<p id=x style='grid-template-columns:7px;grid-template-columns:7px [a]'>";
+    let page = "<p id=x style='grid-template-columns:7px;grid-template-columns:7px [a'>";
     let grid = style(page, "x").grid().cloned().unwrap();
     assert_eq!(grid.template[0].as_ref().unwrap().track(0), [px(7.); 2]);
 }
@@ -206,4 +197,60 @@ fn variables_expand_inside_nested_track_functions() {
     assert_eq!(style(page, "b").grid(), None);
     let c = style(page, "c").grid().unwrap().lines[1];
     assert_eq!(c, [Line::Number(2), Line::Span(2)]);
+}
+
+/// The edges of the item `x` inside a grid with these declarations.
+fn placed(container: &str, item: &str) -> [[Line; 2]; 2] {
+    let page = format!("<div style=\"display:grid;{container}\"><p id=x style='{item}'></div>");
+    style(&page, "x")
+        .grid()
+        .map_or([[Line::Auto; 2]; 2], |g| g.lines)
+}
+
+#[test]
+fn names_resolve_to_the_lines_of_the_container() {
+    use Line::*;
+    let areas = "grid-template-areas:'head head' 'side main'";
+    let whole = |columns: [i32; 2], rows: [i32; 2]| [columns.map(Number), rows.map(Number)];
+    assert_eq!(placed(areas, "grid-area:head"), whole([1, 3], [1, 2]));
+    assert_eq!(placed(areas, "grid-area:main"), whole([2, 3], [2, 3]));
+    assert_eq!(placed(areas, "grid-area:none-such"), [[Auto; 2]; 2]);
+    assert_eq!(
+        placed(areas, "grid-column:side/main")[0],
+        [Number(1), Number(3)]
+    );
+    let lines = "grid-template-columns:[full-start] 1px [a] repeat(2,[b] 2px) [full-end]";
+    assert_eq!(placed(lines, "grid-column:full")[0], [Number(1), Number(4)]);
+    assert_eq!(
+        placed(lines, "grid-column:a/b 2")[0],
+        [Number(2), Number(3)]
+    );
+    assert_eq!(placed(lines, "grid-column:b -1")[0][0], Number(3));
+    let filled = "grid-template-columns:[a] repeat(auto-fill,9px) [b] 3px [c]";
+    assert_eq!(
+        placed(filled, "grid-column:b/c")[0],
+        [Number(-2), Number(-1)]
+    );
+    // An element without a box passes the names on.
+    let page = format!(
+        "<div style=\"display:grid;{areas}\"><div style='display:contents'>\
+         <p id=x style='grid-area:side'></div></div>"
+    );
+    let grid = style(&page, "x").grid().cloned().unwrap();
+    assert_eq!(grid.lines, whole([1, 2], [2, 3]));
+}
+
+#[test]
+fn shorthands_set_both_axes() {
+    let page = "<p id=x style='place-items:center end;place-content:space-between center;\
+        grid-template:10px 1fr / 3px'>";
+    let x = style(page, "x");
+    let grid = x.grid().unwrap();
+    assert_eq!((x.flex().items, grid.items), (Align::Center, Align::End));
+    assert_eq!(
+        (x.flex().lines, x.flex().justify),
+        (crate::css::Content::Between, crate::css::Content::Center)
+    );
+    let lengths = [&grid.template[0], &grid.template[1]].map(|t| t.as_ref().unwrap().len());
+    assert_eq!(lengths, [1, 2]);
 }

@@ -13,6 +13,7 @@ impl<'a> Lines<'a> {
     pub(in crate::styled) fn enter(&mut self, style: &'a Computed) {
         self.block_style = Some(style);
         self.indents = true;
+        self.count = 0;
     }
 
     /// Resume the anonymous lines after a child block. They are never the

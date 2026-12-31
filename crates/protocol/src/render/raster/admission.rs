@@ -3,8 +3,11 @@ use engine::image::{Expansion, Images, MAX_DOCUMENT_PIXELS};
 // ADR 068 uses the fixed PNG workload as a conservative scale, leaving
 // room for the rest of the fixture. This estimate cannot replace fuel.
 const WORK: usize = 256 * 1024;
+#[cfg(target_arch = "wasm32")]
+/// Roughly a third of the fuel of one pass, at the cost of a filtered byte.
+const PAGE_WORK: usize = 96 << 20;
 
-pub(super) struct Admission {
+pub(in crate::render) struct Admission {
     pixels: usize,
     work: usize,
 }
@@ -19,27 +22,50 @@ impl Default for Admission {
 }
 
 impl Admission {
-    pub(super) fn decode(&mut self, images: &mut Images, bytes: &[u8]) -> Option<usize> {
+    #[cfg(target_arch = "wasm32")]
+    /// A public page has far more pictures than a fixture and its own fuel.
+    pub(in crate::render) fn page() -> Self {
+        Self {
+            work: PAGE_WORK,
+            ..Self::default()
+        }
+    }
+
+    pub(in crate::render) fn decode(&mut self, images: &mut Images, bytes: &[u8]) -> Option<usize> {
+        self.charge(bytes, |admit| images.decode_if(bytes, admit).ok())
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    /// The same for a picture whose place is already held.
+    pub(in crate::render) fn fulfill(&mut self, images: &mut Images, index: usize, bytes: &[u8]) {
+        self.charge(bytes, |admit| images.fulfill(index, bytes, admit).ok());
+    }
+
+    fn charge<T>(
+        &mut self,
+        bytes: &[u8],
+        decode: impl FnOnce(&mut dyn FnMut(usize, Expansion) -> bool) -> Option<T>,
+    ) -> Option<T> {
         // Reject a stream that cannot fit even before parsing its header.
         let available = self.work.checked_sub(bytes.len())?;
-        images
-            .decode_if(bytes, |pixels, expansion| {
-                let cost = match expansion {
-                    Expansion::PngFilteredBytes(n) | Expansion::GifIndices(n) => n,
-                    // A textured block may require two full transform passes.
-                    // Count four units per padded sample even for flat blocks.
-                    Expansion::JpegBlocks(n) => n.saturating_mul(4 * 64),
-                };
-                if pixels > self.pixels || cost > available {
-                    return false;
-                }
-                // INVARIANT: Debit both counters together before expansion.
-                // A bad trailer cannot refund work already performed.
-                self.pixels -= pixels;
-                self.work = available - cost;
-                true
-            })
-            .ok()
+        decode(&mut |pixels, expansion| {
+            let cost = match expansion {
+                Expansion::PngFilteredBytes(n) | Expansion::GifIndices(n) => n,
+                // A textured block may require two full transform passes.
+                // Count four units per padded sample even for flat blocks.
+                Expansion::JpegBlocks(n) => n.saturating_mul(4 * 64),
+                // Prediction, transform and color cost about as much.
+                Expansion::WebpPixels(n) => n.saturating_mul(8),
+            };
+            if pixels > self.pixels || cost > available {
+                return false;
+            }
+            // INVARIANT: Debit both counters together before expansion.
+            // A bad trailer cannot refund work already performed.
+            self.pixels -= pixels;
+            self.work = available - cost;
+            true
+        })
     }
 }
 

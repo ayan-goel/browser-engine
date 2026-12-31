@@ -5,6 +5,9 @@ use std::collections::HashMap;
 
 mod aspect;
 pub(crate) use aspect::Aspect;
+mod backdrop;
+pub use backdrop::attach;
+pub(crate) use backdrop::{Area, Backdrop, Fill, Size, Tiling};
 mod block_align;
 mod border;
 mod box_sizing;
@@ -26,6 +29,7 @@ mod container;
 mod declaration;
 mod decoration;
 mod dimensions;
+pub(crate) use dimensions::Hug;
 mod display;
 #[cfg(test)]
 mod display_tests;
@@ -57,7 +61,7 @@ mod list_style;
 #[cfg(test)]
 mod list_tests;
 mod object;
-pub(crate) use object::Fit;
+pub(crate) use object::{Fit, Offset};
 mod overflow;
 mod position;
 mod quirks;
@@ -66,6 +70,8 @@ mod resolve;
 pub(crate) use position::Position;
 use resolve::resolve;
 mod gradient;
+pub(crate) use gradient::Shade;
+mod ink;
 mod line_keywords;
 #[cfg(test)]
 mod media_tests;
@@ -77,9 +83,11 @@ mod position_tests;
 mod ruby_tests;
 mod selector;
 mod shadow;
+mod simplify;
 mod space;
 #[cfg(test)]
 mod space_trim_tests;
+mod spelling;
 mod sticky;
 mod table;
 mod table_model;
@@ -99,6 +107,7 @@ mod typography_tests;
 mod ua;
 mod units;
 mod variables;
+use cascade::View;
 mod visual;
 pub use gradient::Linear;
 
@@ -115,21 +124,42 @@ pub use table::VerticalAlign;
 
 pub use line_keywords::{OverflowWrap, TextAlign};
 pub use space::{WhiteSpace, WhiteSpaceTrim};
-use typography::INITIAL_SIZE;
+use typography::{Faces, INITIAL_SIZE};
+
+/// One color as a drawing's attribute spells it.
+pub(crate) fn paint(text: &str, current: u32) -> Option<u32> {
+    if text.len() > 256 {
+        return None;
+    }
+    let tokens = token::tokenize(text);
+    let color = color::Color::parse(token::trim(&tokens))?;
+    Some(color.resolve(current, INITIAL_SIZE, INITIAL_SIZE))
+}
+
+/// Parts of drawings that rules can reach in one document.
+const MAX_PARTS: usize = 20_000;
 
 fn elements(doc: &Document) -> Vec<NodeId> {
-    let mut stack = vec![doc.root()];
+    let mut stack = vec![(doc.root(), false)];
     let mut ids = Vec::new();
-    while let Some(id) = stack.pop() {
+    let mut parts = 0;
+    while let Some((id, drawn)) = stack.pop() {
         let node = doc.get(id).expect("tree owns every child handle");
-        if matches!(node.kind, NodeKind::Element { .. }) {
-            ids.push(id);
+        match node.kind {
+            // HTML inside a drawing has no box either and no style of its own.
+            NodeKind::Element { .. } if drawn => continue,
+            NodeKind::Element { .. } => ids.push(id),
+            // Rules can color the parts of a drawing. They have no boxes, and
+            // a page made of drawings must not starve its own text.
+            NodeKind::Foreign { .. } if parts < MAX_PARTS => {
+                parts += 1;
+                ids.push(id);
+            }
+            NodeKind::Foreign { .. } => continue,
+            _ => {}
         }
-        // Content of a boxless foreign element never paints. Charge a
-        // drawing for its outer element only, however many shapes it has.
-        if !matches!(node.kind, NodeKind::Foreign { .. }) {
-            stack.extend(node.children.iter().rev());
-        }
+        let inside = matches!(node.kind, NodeKind::Foreign { .. });
+        stack.extend(node.children.iter().rev().map(|id| (*id, inside)));
     }
     ids
 }
@@ -168,6 +198,36 @@ pub fn compute_for_width<'a>(
     policy: InlinePolicy,
     width: f64,
 ) -> (HashMap<NodeId, Computed>, bool) {
-    let width = (width.is_finite() && width >= 0.).then_some(width);
-    resolve(doc, linked, policy, width)
+    let view = View {
+        width,
+        height: None,
+    };
+    resolve(doc, linked, policy, view.valid())
+}
+
+/// The same with the height of the window, for queries and units about it.
+pub fn compute_for_view<'a>(
+    doc: &'a Document,
+    linked: &dyn Fn(&str) -> Option<&'a str>,
+    policy: InlinePolicy,
+    (width, height): (f64, f64),
+) -> HashMap<NodeId, Computed> {
+    let view = View {
+        width,
+        height: Some(height),
+    };
+    resolve(doc, linked, policy, view.valid()).0
+}
+
+/// References of the sheets this view needs, without computing any style.
+pub fn sheet_references(
+    doc: &Document,
+    policy: InlinePolicy,
+    (width, height): (f64, f64),
+) -> Vec<&str> {
+    let view = View {
+        width,
+        height: Some(height),
+    };
+    cascade::references(doc, &elements(doc), policy, view.valid())
 }

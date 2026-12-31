@@ -9,6 +9,27 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Page appearance
+
+**2026-12-30 · Revision 1.76 · M4, B06–B09, R02–R09, S03**
+
+Compared live sites with Chrome at 1200 by 800 and fixed what differed most.
+[ADR 319](decisions/319-page-appearance.md) lists the additions. GitHub,
+Wikipedia, MDN, PostgreSQL and a personal portfolio now keep their columns,
+icons and pictures. Variables had been ignored in every text property, which
+cost most current sites their type sizes and faces.
+
+HTML inside a drawing used to end the style pass with a panic. A drawing's
+descendants no longer enter the cascade as page elements. An image chosen for
+a band no longer decodes before the band needs it, which let one page of nine
+pictures finish within its fuel.
+
+Updated tests that expected rejection of values now supported. Sampling tests
+compare against a reference average instead of the nearest source pixel. All
+engine tests passed, including a new set for these boxes. All tests of the
+protocol, resources, session, broker, transport and isolator crates passed.
+The complete repository suite and the signed Mac build have not run yet.
+
 ## Ordinary sites
 
 **2026-12-30 · Revision 1.75 · M4, F01–F04, R01, S03**

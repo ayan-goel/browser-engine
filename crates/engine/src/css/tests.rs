@@ -76,18 +76,15 @@ fn mixed_combinators_retry_earlier_descendants_and_preserve_case() {
 #[test]
 fn unsupported_selector_arms_invalidate_whole_rule() {
     for invalid in [
-        "p:hover",
+        "p:unknown",
         "p[attr=]",
-        ".a + p",
         "p | *",
         "p >",
         "p,,p",
-        "p::first-line",
+        "p::first-word",
         "p/**/p",
         "p#123",
         ".9a",
-        "p~p",
-        "p\\:x",
         "p > > p",
         "",
     ] {
@@ -195,6 +192,6 @@ fn escaped_color_functions_respect_hex_length_and_one_terminator() {
         let html = format!("<p id=x style='color:red;color:{name}(0,51,102)'>");
         assert_eq!(style(&html, "x").color, 0xff0000ff, "{name}");
     }
-    let html = r"<style>p, .f\6f o { color:red }</style><p id=x>";
-    assert_eq!(style(html, "x").color, 0x000000ff);
+    let html = r"<style>.f\6f o { color:red }</style><p id=x class=foo>";
+    assert_eq!(style(html, "x").color, 0xff0000ff);
 }

@@ -175,9 +175,10 @@ fn translated_picture_retains_its_original_source_grid() {
     for (x, color) in [
         (1, [255; 4]),
         (2, [255, 0, 0, 255]),
-        (3, [255, 0, 0, 255]),
-        (4, [0, 255, 0, 255]),
-        (7, [0, 0, 255, 255]),
+        // Between two source pixels both take part.
+        (3, [191, 64, 0, 255]),
+        (4, [64, 191, 0, 255]),
+        (7, [64, 64, 255, 255]),
         (9, [255; 4]),
         (10, [255; 4]),
     ] {

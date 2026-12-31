@@ -108,7 +108,7 @@ const INVALID: [&str; 16] = [
     "margin-block-start:10px 20px",
     "padding-block-end:2",
     "margin-inline:auto calc(2px + 1)",
-    "padding-block:10px calc(2px * 3)",
+    "padding-block:10px calc(2px * 3px)",
 ];
 
 fn subject(sheet: &str, inline: &str) -> css::Computed {

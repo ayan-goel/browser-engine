@@ -24,7 +24,9 @@ pub(super) struct Draft {
     pub collapse: Option<super::declaration::Choice<bool>>,
     /// Fixed table layout.
     pub fixed: Option<super::declaration::Choice<bool>>,
-    pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
+    pub backdrop: Option<Box<super::backdrop::Draft>>,
+    pub stencil: Option<Box<super::backdrop::Draft>>,
+    pub ink: Option<super::ink::Draft>,
     pub limits: super::limits::Draft,
     pub text: super::text_spacing::Draft,
     pub flex: Option<Box<super::flex::Draft>>,
@@ -34,8 +36,18 @@ pub(super) struct Draft {
 
 impl Draft {
     pub fn resolve(self, output: &Computed, parent: &Computed, rem: f64) -> Effects {
-        let gradient = self.image.resolve(None, parent.gradient(), |stops| {
-            stops.map(|s| s.resolve(output, rem))
+        let (gradient, backdrop) = self.backdrop.map_or((None, None), |draft| {
+            let inherited = (parent.gradient(), parent.backdrop().cloned());
+            draft.resolve(output, inherited, rem)
+        });
+        // Only a picture can cut a box here. A fade along an edge would hide
+        // all of it, so the box stays whole instead.
+        let stencil = self.stencil.and_then(|draft| {
+            let inherited = (None, parent.stencil().cloned());
+            let stack = draft.resolve(output, inherited, rem).1?;
+            let cut =
+                |layer: &super::backdrop::Layer| matches!(layer.art, super::backdrop::Art::Url(_));
+            stack.layers.iter().all(cut).then_some(stack)
         });
         let radius = self
             .radius
@@ -50,6 +62,10 @@ impl Draft {
             .resolve(super::Overflow::Visible, parent.overflow(), |v| v);
         Effects {
             gradient,
+            backdrop: backdrop.map(Box::new),
+            stencil: stencil.map(Box::new),
+            ink: None,
+            hug: None,
             overflow,
             transform,
             sticky: self.sticky.resolve(output, parent, rem),
@@ -73,6 +89,12 @@ pub(crate) struct Effects {
     pub colors: Option<super::Edges<u32>>,
     pub(super) axes: Option<Box<[super::lengths::Tail; 2]>>,
     pub gradient: Option<super::Linear>,
+    pub backdrop: Option<Box<super::backdrop::Stack>>,
+    pub stencil: Option<Box<super::backdrop::Stack>>,
+    /// Declarations for the drawings inside this element.
+    pub ink: Option<std::sync::Arc<str>>,
+    /// A width that follows the content.
+    pub hug: Option<super::Hug>,
     // Boxed so other decorated elements pay for one pointer.
     pub limits: Option<Box<super::limits::Limits>>,
     /// Shared by every descendant that inherits the same values.
@@ -92,6 +114,18 @@ impl std::fmt::Debug for Effects {
             .field("radius", &self.radius)
             .field("colors", &self.colors)
             .field("gradient", &self.gradient);
+        if let Some(backdrop) = &self.backdrop {
+            s.field("backdrop", backdrop);
+        }
+        if let Some(stencil) = &self.stencil {
+            s.field("stencil", stencil);
+        }
+        if let Some(hug) = &self.hug {
+            s.field("hug", hug);
+        }
+        if let Some(ink) = &self.ink {
+            s.field("ink", ink);
+        }
         if let Some(axes) = &self.axes {
             s.field("axes", axes);
         }
@@ -156,6 +190,29 @@ impl Computed {
         if effects != Effects::default() {
             self.model = Model::Extended(Box::new((self.geometry().clone(), effects, None)));
         }
+    }
+
+    /// The rare values of this style, starting from `first` if it has none.
+    /// `first` must differ from the default.
+    pub(super) fn extend(&mut self, first: Effects) -> &mut Effects {
+        if self.effects().is_none() {
+            self.set_effects(first);
+        }
+        self.effects_mut().expect("just extended")
+    }
+
+    pub(super) fn set_hug(&mut self, hug: Option<super::Hug>) {
+        if hug.is_some() {
+            self.extend(Effects {
+                hug,
+                ..Effects::default()
+            })
+            .hug = hug;
+        }
+    }
+
+    pub(crate) fn hug(&self) -> Option<super::Hug> {
+        self.effects()?.hug
     }
 
     pub(super) fn table(&self) -> Option<Separation> {

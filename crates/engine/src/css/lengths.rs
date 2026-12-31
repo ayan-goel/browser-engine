@@ -36,14 +36,30 @@ enum Unit {
     Percent,
     Calc,
     NonnegativeCalc,
+    Min,
+    Max,
+    Clamp,
+}
+
+/// Two layout lengths in the room of one. Single precision places a box to
+/// a fraction of a pixel anywhere on a real page.
+fn join(a: f64, b: f64) -> f64 {
+    let half = |n: f64| u64::from((n as f32).to_bits());
+    f64::from_bits(half(a) << 32 | half(b))
+}
+
+fn halves(pair: f64) -> (f64, f64) {
+    let bits = pair.to_bits();
+    let half = |n: u64| f64::from(f32::from_bits(n as u32));
+    (half(bits >> 32), half(bits))
 }
 
 impl Unit {
     fn split(length: Length) -> (Self, Components) {
         let (unit, px, percent) = match length {
-            Length::Min { .. } | Length::Max { .. } | Length::Clamp { .. } => {
-                unreachable!("comparisons are restricted to dimensions")
-            }
+            Length::Min { px, percent, limit } => (Self::Min, join(px, limit), percent),
+            Length::Max { px, percent, limit } => (Self::Max, join(px, limit), percent),
+            Length::Clamp { min, percent, max } => (Self::Clamp, join(min, max), percent),
             Length::Auto => (Self::Auto, 0., 0.),
             Length::Px(n) => (Self::Px, n, 0.),
             Length::Percent(n) => (Self::Percent, 0., n),
@@ -68,6 +84,18 @@ impl Unit {
             Self::Auto => Length::Auto,
             Self::Px => Length::Px(px),
             Self::Percent => Length::Percent(percent),
+            Self::Min => {
+                let (px, limit) = halves(px);
+                Length::Min { px, percent, limit }
+            }
+            Self::Max => {
+                let (px, limit) = halves(px);
+                Length::Max { px, percent, limit }
+            }
+            Self::Clamp => {
+                let (min, max) = halves(px);
+                Length::Clamp { min, percent, max }
+            }
             Self::Calc | Self::NonnegativeCalc => Length::Calc {
                 px,
                 percent,
@@ -77,7 +105,7 @@ impl Unit {
     }
 }
 
-// Four nibbles preserve all five unit tags, even for zero coefficients.
+// Four nibbles preserve all eight unit tags, even for zero coefficients.
 // The private constructor and the table use the same Unit discriminants.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct EdgeUnits(u16);
@@ -95,7 +123,7 @@ impl EdgeUnits {
 
     fn unit(self, shift: u32) -> Unit {
         use Unit::*;
-        let units = [Auto, Px, Percent, Calc, NonnegativeCalc];
+        let units = [Auto, Px, Percent, Calc, NonnegativeCalc, Min, Max, Clamp];
         units[usize::from((self.0 >> shift) & 15)]
     }
 

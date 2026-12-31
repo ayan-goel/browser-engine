@@ -43,6 +43,28 @@ fn images() -> Images {
     images
 }
 
+/// Source cells under one pixel and the share of each: everything it covers
+/// when shrinking, and the nearest two centers when growing.
+fn covered(at: f64, step: f64, count: usize) -> Vec<(usize, f64)> {
+    let last = count - 1;
+    if step == 1. {
+        return vec![(at as usize, 1.)];
+    }
+    if step < 1. {
+        let center = (at - 0.5).clamp(0., last as f64);
+        let (low, share) = (center.floor(), center.fract());
+        let low = low as usize;
+        return vec![(low, 1. - share), ((low + 1).min(last), share)];
+    }
+    let (from, to) = ((at - step / 2.).max(0.), (at + step / 2.).min(count as f64));
+    (from as usize..=(to as usize).min(last))
+        .map(|i| {
+            let part = to.min(i as f64 + 1.) - from.max(i as f64);
+            (i, part.max(0.) / (to - from))
+        })
+        .collect()
+}
+
 #[test]
 fn fitted_photos_sample_the_source_and_keep_the_entire_link() {
     let images = images();
@@ -106,16 +128,30 @@ fn fitted_photos_sample_the_source_and_keep_the_entire_link() {
                 let linked = x < 80 && y < 80;
                 let u = (x as f64 + 0.5 - left) / width;
                 let v = (y as f64 + 0.5 - top) / height;
-                let expected: &[u8] = if !linked {
-                    &[255; 4]
+                let expected = if !linked {
+                    [255.; 3]
                 } else if (0.0..1.).contains(&u) && (0.0..1.).contains(&v) {
-                    let i = 4 * ((v * 60.) as usize * 120 + (u * 120.) as usize);
-                    &source[i..i + 4]
+                    let across = covered(u * 120., 120. / width, 120);
+                    let down = covered(v * 60., 60. / height, 60);
+                    std::array::from_fn(|c| {
+                        let cell = |j: usize, i: usize| f64::from(source[4 * (j * 120 + i) + c]);
+                        let row = |j| across.iter().map(|&(i, w)| w * cell(j, i)).sum::<f64>();
+                        down.iter().map(|&(j, w)| w * row(j)).sum()
+                    })
                 } else {
-                    &[0, 0, 0, 255]
+                    [0.; 3]
                 };
                 let i = (y * VIEW.width + x) * 4;
-                assert_eq!(&frame[i..i + 4], expected, "{css} at {x},{y}");
+                // Weights are whole parts of 128, so a sum can miss by a few.
+                let near = expected
+                    .iter()
+                    .zip(&frame[i..])
+                    .all(|(want, got): (&f64, _)| (want - f64::from(*got)).abs() <= 3.);
+                let got = &frame[i..i + 4];
+                assert!(
+                    near && got[3] == 255,
+                    "{css} at {x},{y}: {got:?} {expected:?}"
+                );
                 assert_eq!(
                     scene.hit_test(x as f64, y as f64),
                     linked.then_some(0),

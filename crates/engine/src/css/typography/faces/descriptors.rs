@@ -5,6 +5,7 @@ use super::{
     Typeface, alias, slot, trim,
 };
 use crate::css::token::tokenize;
+use std::borrow::Cow;
 
 pub(super) fn parse(body: &str) -> Option<(String, usize, Face)> {
     // Charge whitespace and comments before the second tokenization.
@@ -38,6 +39,21 @@ pub(super) fn parse(body: &str) -> Option<(String, usize, Face)> {
         slot(bold.unwrap_or(false), italic.unwrap_or(false)),
         src?,
     ))
+}
+
+/// The family of a rule whose file this engine will not fetch.
+pub(super) fn name(body: &str) -> Option<String> {
+    tokenize(body)
+        .split(|t| *t == Delim(';'))
+        .find_map(|part| match trim(part) {
+            [Name(name), rest @ ..] if name.eq_ignore_ascii_case("font-family") => {
+                match trim(rest) {
+                    [Delim(':'), value @ ..] => alias(trim(value)).map(Cow::into_owned),
+                    _ => None,
+                }
+            }
+            _ => None,
+        })
 }
 
 fn source(tokens: &[Token<'_>]) -> Option<Face> {

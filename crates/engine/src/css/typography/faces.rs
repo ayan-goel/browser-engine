@@ -4,7 +4,10 @@ use super::{
     trim,
 };
 use crate::layout::{Font, Typeface};
-use std::{borrow::Cow, collections::BTreeMap};
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, BTreeSet},
+};
 
 mod descriptors;
 
@@ -61,11 +64,54 @@ fn slot(bold: bool, italic: bool) -> usize {
 impl Family {
     fn named(name: &str) -> Option<Self> {
         match name {
-            "serif" | "georgia" => Some(Self::Serif),
+            "serif" | "georgia" | "times" | "times new roman" | "palatino" | "cambria"
+            | "ui-serif" | "liberation serif" => Some(Self::Serif),
             "sans-serif" | "ui-sans-serif" | "system-ui" | "arial" | "helvetica" | "verdana"
-            | "geneva" | "liberation sans" => Some(Self::Sans),
-            "monospace" | "menlo" => Some(Self::Mono),
+            | "geneva" | "liberation sans" | "-apple-system" | "blinkmacsystemfont"
+            | "helvetica neue" | "tahoma" | "trebuchet ms" | "lucida grande" | "segoe ui"
+            | "ui-rounded" => Some(Self::Sans),
+            "monospace" | "menlo" | "ui-monospace" | "courier" | "courier new" | "monaco"
+            | "consolas" | "sfmono-regular" | "liberation mono" => Some(Self::Mono),
             _ => None,
+        }
+    }
+
+    /// The nearest bundled face for a font that a page brings along. Its own
+    /// name usually says which kind it is.
+    fn resembling(name: &str) -> Self {
+        let has = |words: &[&str]| words.iter().any(|word| name.contains(word));
+        if has(&["mono", "code", "courier", "consol", "typewriter"]) {
+            Self::Mono
+        } else if has(&["sans", "grotesk", "gothic"]) {
+            Self::Sans
+        } else if has(&[
+            "serif",
+            "times",
+            "georgia",
+            "garamond",
+            "merriweather",
+            "playfair",
+            "lora",
+            "tiempos",
+            "roman",
+            "baskerville",
+            "caslon",
+            "bodoni",
+            "didot",
+            "slab",
+            "charter",
+            "reith-serif",
+            "cheltenham",
+            "newsreader",
+            "literata",
+            "spectral",
+            "crimson",
+            "fraunces",
+            "domine",
+        ]) {
+            Self::Serif
+        } else {
+            Self::Sans
         }
     }
 }
@@ -117,11 +163,20 @@ pub(in crate::css) struct Faces(
     /// Quirk: whether lengths may omit `px` and colors may omit `#`. Every
     /// declaration is already read with this pass-local table at hand.
     pub(in crate::css) bool,
+    /// Families that a page would download. They stand for themselves in a
+    /// list instead of falling through to whatever comes after them.
+    BTreeSet<String>,
 );
 
 impl Faces {
     pub(in crate::css) fn register(&mut self, body: &str) {
         let Some((name, index, face)) = descriptors::parse(body) else {
+            if let Some(name) = descriptors::name(body)
+                && self.2.len() < MAX_ALIASES
+                && Family::named(&name).is_none()
+            {
+                self.2.insert(name);
+            }
             return;
         };
         // Bound pass-local names independently of the sheet count. A full
@@ -155,6 +210,7 @@ impl Faces {
             return Some(Family::Monospace);
         }
         let mut selected = None;
+        let mut brought = None;
         for part in tokens.split(|t| *t == Delim(',')) {
             let part = trim(part);
             match part {
@@ -168,12 +224,20 @@ impl Faces {
                 && let Some(name) = alias(part)
             {
                 selected = Family::named(&name)
-                    .or_else(|| self.0.get(name.as_ref()).copied().map(Family::Alias));
+                    .or_else(|| self.0.get(name.as_ref()).copied().map(Family::Alias))
+                    .or_else(|| {
+                        self.2
+                            .contains(name.as_ref())
+                            .then(|| Family::resembling(&name))
+                    });
+                if selected.is_none() {
+                    brought.get_or_insert_with(|| Family::resembling(&name));
+                }
             }
         }
-        // No other font is on hand, and an unknown list is still valid. It
-        // ends at the default face, as it does in every browser.
-        Some(selected.unwrap_or_default())
+        // Only names that nothing here provides. The first one still tells
+        // more about the page than the default face would.
+        Some(selected.or(brought).unwrap_or_default())
     }
 }
 

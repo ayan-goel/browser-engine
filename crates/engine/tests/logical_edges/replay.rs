@@ -73,16 +73,11 @@ fn over_budget_second_calculation_cannot_replace_either_side() {
         assert_eq!(style.width(), css::Length::Px(73.));
     };
     for terms in [31, 32, 33] {
-        check(
-            &vec!["1px"; terms].join(" + "),
-            (terms <= 32).then_some(terms as f64),
-        );
+        // The sum is one length before any limit on its terms applies.
+        check(&vec!["1px"; terms].join(" + "), Some(terms as f64));
     }
     for bytes in [1023, 1024, 1025] {
-        check(
-            &format!("1px{}", " ".repeat(bytes - 3)),
-            (bytes <= 1024).then_some(1.),
-        );
+        check(&format!("1px{}", " ".repeat(bytes - 3)), Some(1.));
     }
 }
 
@@ -97,5 +92,13 @@ fn rollback_selects_ua_edges_and_does_not_extend_border_syntax() {
     let px = |v: [f64; 4]| css::Edges::from(v.map(css::Length::Px));
     assert_eq!(style.margin(), px([12., 2., 0., 4.]));
     assert_eq!(style.padding(), px([2., 0., 2., 40.]));
-    assert_eq!(style.border_width, css::Edges::all(3.));
+    // One logical side of a border has a physical one. A pair of them does
+    // not, so that declaration has no effect.
+    assert_eq!(
+        style.border_width,
+        css::Edges {
+            left: 10.,
+            ..css::Edges::all(3.)
+        }
+    );
 }

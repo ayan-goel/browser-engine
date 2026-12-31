@@ -10,7 +10,7 @@ mod leading;
 mod share;
 use block::Edge;
 pub(super) use block::{Block, Margins};
-pub(super) use decoration::{background, decorate, fill, paint_edges};
+pub(super) use decoration::{background, confine, decorate, fill, paint_edges};
 pub(super) use leading::{Ahead, Leading};
 
 pub(super) struct BoxStart {

@@ -28,6 +28,13 @@ pub(in crate::styled) fn background(
     }
     let curve = style.curve(rect);
     let color = style.background;
+    if let Some(stack) = style.stencil() {
+        // The color shows only where the picture has ink. Until it arrives
+        // nothing does, since a solid block would stand for a small icon.
+        surface(scene, rect, 0, link);
+        layered(scene, rect, style, stack.at, link);
+        return;
+    }
     // Preserve an inert hit above earlier links even on a transparent
     // positioned surface. A gradient already supplies that hit region.
     if color & 255 != 0
@@ -37,7 +44,7 @@ pub(in crate::styled) fn background(
             || style.clips_block()
             || style.block_transform().is_some()
             || link.is_some())
-            && style.gradient().is_none()
+            && !style.pictured()
     {
         let paint = match curve {
             None => Paint::Fill { color },
@@ -50,6 +57,13 @@ pub(in crate::styled) fn background(
             paint,
         });
     }
+    layered(
+        scene,
+        rect,
+        style,
+        style.backdrop().and_then(|s| s.at),
+        link,
+    );
     if let Some(line) = style.gradient() {
         let paint = match curve {
             None => Paint::Gradient(line),
@@ -64,6 +78,50 @@ pub(in crate::styled) fn background(
     }
 }
 
+fn layered(
+    scene: &mut Scene,
+    bounds: Rect,
+    style: &Computed,
+    first: Option<u32>,
+    link: Option<usize>,
+) {
+    let Some(first) = first else { return };
+    let border = style.border_width;
+    scene.items.push(Item {
+        bounds,
+        clip: None,
+        link,
+        paint: Paint::Backdrop {
+            first,
+            curve: style
+                .curve(bounds)
+                .unwrap_or(crate::layout::Curve::new(0., 0.)),
+            scale: 1.,
+            border: [border.top, border.right, border.bottom, border.left]
+                .map(|n| n.round().clamp(0., 255.) as u8),
+        },
+    });
+}
+
+/// Clip what a box holds to its padding edge. Blocks in ordinary flow scroll
+/// as well and clip in their own port. Everything else clips here, once its
+/// border box is final and before its own decoration joins the scene.
+pub(in crate::styled) fn confine(scene: &mut Scene, first: usize, rect: Rect, style: &Computed) {
+    if style.overflow() == crate::css::Overflow::Visible || style.clips_block() {
+        return;
+    }
+    let border = style.border_width;
+    let port = Rect {
+        x: rect.x + border.left,
+        y: rect.y + border.top,
+        width: (rect.width - border.left - border.right).max(0.),
+        height: (rect.height - border.top - border.bottom).max(0.),
+    };
+    for item in &mut scene.items[first..] {
+        item.clip = Some(item.clip.map_or(port, |clip| clip.intersect(port)));
+    }
+}
+
 pub(in crate::styled) fn decorate(
     scene: &mut Scene,
     first: usize,
@@ -72,6 +130,7 @@ pub(in crate::styled) fn decorate(
     b: crate::css::Edges<f64>,
     link: Option<usize>,
 ) {
+    confine(scene, first, rect, style);
     // A linked table, independent or transformed block owns gaps around
     // its children. Plain inline links can rely on the text hits alone.
     if !style.positioned()
@@ -79,7 +138,8 @@ pub(in crate::styled) fn decorate(
         && !style.relative()
         && style.block_transform().is_none()
         && style.background & 255 == 0
-        && style.gradient().is_none()
+        && !style.pictured()
+        && style.stencil().is_none()
         && style.curve(rect).is_none()
         && b == crate::css::Edges::all(0.)
         && style.shadows().is_empty()
@@ -91,12 +151,24 @@ pub(in crate::styled) fn decorate(
     {
         return;
     }
-    paint_edges(scene, first, rect, style, b, link);
+    surround(scene, first, rect, style, b, link);
 }
 
 // Independent items can require a hit surface even when an ordinary
 // block with the same style would paint only its descendants.
 pub(in crate::styled) fn paint_edges(
+    scene: &mut Scene,
+    first: usize,
+    rect: Rect,
+    style: &Computed,
+    b: crate::css::Edges<f64>,
+    link: Option<usize>,
+) {
+    confine(scene, first, rect, style);
+    surround(scene, first, rect, style, b, link);
+}
+
+fn surround(
     scene: &mut Scene,
     first: usize,
     rect: Rect,

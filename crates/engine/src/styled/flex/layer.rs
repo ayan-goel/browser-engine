@@ -41,5 +41,13 @@ impl ItemBox<'_> {
         self.paint(scene, top + dy, height, dx);
         atomic::append(scene, layer.scene, dx, top + dy);
         self.close(scene, first);
+        // Items order by level even where nothing else positions them.
+        if let Some(edge) = self.edge
+            && (edge.style.relative() || edge.style.stack_level() > 0)
+        {
+            let mut bounds = self.border_box(top + dy, height);
+            bounds.x += dx;
+            stack::mark(scene, first, bounds, self.node);
+        }
     }
 }

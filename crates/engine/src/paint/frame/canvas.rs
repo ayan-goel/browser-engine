@@ -1,19 +1,22 @@
 use super::{Frame, PaintError, Rect, blend, gradient};
-use crate::layout::Canvas;
+use crate::image::Images;
+use crate::layout::{Canvas, Curve, Paint};
 
 impl Frame {
     /// Cover every pixel of the frame, below the end of the page as well.
     pub(crate) fn canvas(
         &mut self,
         canvas: &Canvas,
+        images: &Images,
         cancelled: &mut impl FnMut() -> bool,
     ) -> Result<(), PaintError> {
         if canvas.color & 255 != 0 {
             self.fill(self.viewport, canvas.color);
         }
-        let Some(line) = canvas.gradient else {
+        let line = canvas.gradient;
+        if line.is_none() && canvas.backdrop.is_none() {
             return Ok(());
-        };
+        }
         let tile = self.view.project(Rect {
             x: canvas.left,
             width: canvas.width,
@@ -23,6 +26,19 @@ impl Frame {
         if tile.width <= 0. || tile.height <= 0. {
             return Ok(());
         }
+        if let Some(first) = canvas.backdrop {
+            let paint = Paint::Backdrop {
+                first,
+                curve: Curve::new(0., 0.),
+                scale: 1.,
+                border: [0; 4],
+            };
+            // Tiles start at the root box and go on past its end.
+            self.backdrops(self.viewport, tile, paint, first, images)?;
+        }
+        let Some(line) = line else {
+            return Ok(());
+        };
         // One sample per pixel or row whatever the tile's size, so a tiny
         // page cannot ask for many tiles. Only a repeat past the end wraps.
         let start = |p: usize, origin: f64, size: f64| {

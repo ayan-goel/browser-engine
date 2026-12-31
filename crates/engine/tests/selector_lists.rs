@@ -13,7 +13,12 @@ const SHELVES: &str = "<main><nav class=front>text<a id=a class=pick data-key='X
 
 // Letters give the exact set of matching links. A valid miss still styles
 // the independent check element, which distinguishes it from rule rejection.
-const MATCH: [(&str, &str); 24] = [
+const MATCH: [(&str, &str); 29] = [
+    ("a:not(nav > a)", ""),
+    ("a:not(nav a, .last)", ""),
+    ("a:not(:is(.last,nav a))", ""),
+    ("a:not(:where(:has(.pick)))", "abcd"),
+    ("a:not(:is())", "abcd"),
     (":is(#a, #d)", "ad"),
     (":where(.pick,.last)", "acd"),
     ("a:not(.pick, .last)", "b"),
@@ -55,17 +60,12 @@ const FORGIVING: [(&str, &str); 12] = [
     ("a:is(.last?,.pick#123)", ""),
 ];
 
-const REJECT: [&str; 12] = [
+const REJECT: [&str; 7] = [
     "a:not()",
     "a:not(, .pick)",
     "a:not(#a,)",
     "a:not(.last,:bad)",
-    "a:not(nav > a)",
-    "a:not(nav a, .last)",
     "a:not(+ a)",
-    "a:not(:is(.last,nav a))",
-    "a:not(:where(:has(.pick)))",
-    "a:not(:is())",
     "a:is(.pick)junk",
     "a:where (#d)",
 ];

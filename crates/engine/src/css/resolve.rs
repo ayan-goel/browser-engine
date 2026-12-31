@@ -1,3 +1,4 @@
+use super::selector::tree::{Spot, Tree};
 use super::*;
 use std::collections::BTreeMap;
 
@@ -9,14 +10,26 @@ type Ancestor<'a> = (
     typography::Request,
 );
 
+/// One complete style pass. Window units read this view and no other.
 pub(super) fn resolve<'a>(
     doc: &'a Document,
     linked: &dyn Fn(&str) -> Option<&'a str>,
     policy: InlinePolicy,
-    width: Option<f64>,
+    view: Option<View>,
+) -> (HashMap<NodeId, Computed>, bool) {
+    let window = view.map(|view| (view.width, view.height));
+    units::within(window, || styles(doc, linked, policy, view))
+}
+
+fn styles<'a>(
+    doc: &'a Document,
+    linked: &dyn Fn(&str) -> Option<&'a str>,
+    policy: InlinePolicy,
+    view: Option<View>,
 ) -> (HashMap<NodeId, Computed>, bool) {
     let ids = elements(doc);
-    let (mut sheets, has_media) = cascade::stylesheets(doc, &ids, linked, policy, width);
+    let tree = Tree::new(doc, &ids);
+    let (mut sheets, has_media) = cascade::stylesheets(doc, &tree, &ids, linked, policy, view);
     let initial = Computed::default();
     let mut styles = HashMap::with_capacity(ids.len());
     let mut rem = INITIAL_SIZE;
@@ -35,10 +48,16 @@ pub(super) fn resolve<'a>(
     let quirks = doc.quirks() == crate::html::Quirks::Full;
     let mut page = None;
     let mut ids = ids.into_iter();
+    // Boxes of an element come before its children, so the last element
+    // taken from the list still owns them.
+    let mut spot: Spot = 0;
     while let Some((id, side)) = boxes
         .next()
         .map(|(owner, side)| (owner, Some(side)))
-        .or_else(|| ids.next().map(|id| (id, None)))
+        .or_else(|| {
+            spot += 1;
+            ids.next().map(|id| (id, None))
+        })
     {
         // A generated box is a child of its owner with no name or
         // attributes, and shares every later step with an element.
@@ -46,6 +65,26 @@ pub(super) fn resolve<'a>(
             Some(side) => (Some(id), side.name(), &PLAIN),
             None => {
                 let node = doc.get(id).unwrap();
+                if let NodeKind::Foreign { name, attributes } = &node.kind {
+                    // The drawing around it is still the last ancestor. Its
+                    // own reader handles structure and inheritance.
+                    let &(outer, _, _, ref inherited, _) =
+                        ancestors.last().expect("a drawing is an element");
+                    let outer = styles.get(&outer).unwrap_or(&initial);
+                    if outer.display != Display::None {
+                        let mut part = declaration::defaults("", &PLAIN, None, None);
+                        part.display = declaration::Choice::Initial;
+                        let inline = attributes.get("style").filter(|_| !policy.block_attributes);
+                        let inline = inline.map_or("", String::as_str);
+                        sheets.apply(&tree, (spot, None), name, inline, &mut part, inherited);
+                        if let Some(ink) = ink::part(&part, outer, rem) {
+                            let mut style = Computed::default();
+                            style.set_ink(Some(ink));
+                            styles.insert(id, style);
+                        }
+                    }
+                    continue;
+                }
                 let NodeKind::Element { name, attributes } = &node.kind else {
                     continue;
                 };
@@ -58,11 +97,6 @@ pub(super) fn resolve<'a>(
         tables.leave(ancestors.len());
         let &(_, parent_solid, context, ref inherited, parent_request) =
             ancestors.last().expect("preorder includes every parent");
-        if let Some(positions) = &mut sheets.positions
-            && side.is_none()
-        {
-            positions.advance(doc, owner.unwrap(), ancestors.len());
-        }
         let root = owner == Some(doc.root());
         let parent = owner.and_then(|id| styles.get(&id)).unwrap_or(&initial);
         let control = crate::html::Control::read(name, attributes);
@@ -76,13 +110,13 @@ pub(super) fn resolve<'a>(
         } else {
             attributes.get("style").map_or("", String::as_str)
         };
-        let variables = sheets.apply(doc, (id, side), name, inline, &mut specified, inherited);
+        let variables = sheets.apply(&tree, (spot, side), name, inline, &mut specified, inherited);
         let source = boxes.source(id, side, &mut specified);
         if side.is_some() && source.is_none() {
             continue;
         }
         let sides = match side {
-            None => sheets.sides(doc, id),
+            None => sheets.sides(&tree, spot),
             Some(_) => [false; 2],
         };
         let declared = specified
@@ -151,17 +185,29 @@ pub(super) fn resolve<'a>(
         result.color = specified.color.resolve(initial.color, parent.color, |c| {
             c.resolve(parent.color, em, rem)
         });
+        if let Some(draft) = specified.visual.as_ref().and_then(|v| v.backdrop.as_ref()) {
+            let under = specified
+                .background
+                .clone()
+                .resolve(0, 0, |c| c.resolve(result.color, em, rem));
+            if let Some(color) = draft.text(under, result.color, em, rem) {
+                result.color = color;
+                specified.background = declaration::Choice::Initial;
+            }
+        }
         if quirks && name == "body" && page.is_none() {
             page = Some(result.color);
         }
         result.background = specified
             .background
             .resolve(0, parent.background, |c| c.resolve(result.color, em, rem));
+        let ink = ink::resolve(specified.visual.as_deref(), parent, &result, rem);
         let sizing = specified
             .sizing
             .resolve(initial.box_sizing(), parent.box_sizing(), |v| v);
         // The tags and optional coefficients form one computed value.
         // Attach the pair before any query or child reads the axes.
+        let hug = specified.dimensions.hug();
         let axes = specified
             .dimensions
             .resolve(name, parent, rem, sizing, &mut result);
@@ -170,6 +216,12 @@ pub(super) fn resolve<'a>(
         let (solid, colors) = specified
             .border
             .resolve(parent, parent_solid, rem, &mut result);
+        // The page itself scrolls, whatever the root or body asks for.
+        if (root || name == "body" && is_page(doc, owner))
+            && let Some(draft) = &mut specified.visual
+        {
+            draft.overflow = declaration::Choice::Initial;
+        }
         let draft = specified.visual.as_deref();
         let separation = tables.enter((ancestors.len(), name), draft, &result, parent, rem);
         let spacing = draft.map(|v| v.text);
@@ -196,6 +248,11 @@ pub(super) fn resolve<'a>(
             result.set_effects(effects);
         }
         result.set_table(separation);
+        result.set_ink(ink);
+        result.set_hug(hug);
+        if result.display == Display::Contents {
+            result.pass_names(parent);
+        }
         if let (Some(side), Some(source)) = (side, source) {
             boxes.store((id, side), source, result);
             continue;
@@ -207,6 +264,10 @@ pub(super) fn resolve<'a>(
     }
     boxes.finish(doc, &mut styles);
     (styles, has_media)
+}
+
+fn is_page(doc: &Document, owner: Option<NodeId>) -> bool {
+    owner.and_then(|id| doc.get(id)?.parent) == Some(doc.root())
 }
 
 #[test]

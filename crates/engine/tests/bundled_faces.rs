@@ -2,7 +2,7 @@
 use engine::{
     css::{self, Computed, Length},
     html::{self, NodeKind},
-    layout::Font,
+    layout::{Font, Typeface},
 };
 use std::collections::HashSet;
 
@@ -99,10 +99,16 @@ fn authored_bundled_faces() {
     for body in [
         "",
         "src:$",
-        "font-family:Book",
         "font-family:;src:$",
-        "font-family:Book;src:",
         "font-family:Book,Other;src:$",
+    ] {
+        check(body.replace('$', MONO), None);
+    }
+    // A rule that names a font without a file for it here still says that the
+    // page brings its own. The nearest face stands in, which is never mono.
+    for body in [
+        "font-family:Book",
+        "font-family:Book;src:",
         "font-family:Book;src:'bundled/fonts/LiberationMono-Regular.ttf'",
         "font-family:Book;src:url(LiberationMono-Regular.ttf)",
         "font-family:Book;src:url(/bundled/fonts/LiberationMono-Regular.ttf)",
@@ -130,7 +136,11 @@ fn authored_bundled_faces() {
         "font-family:Book;src:$;unicode-range:U+30-39",
         "font-family:Book;src:$;broken",
     ] {
-        check(body.replace('$', MONO), None);
+        let sans = Font {
+            face: Typeface::Sans,
+            ..regular(false)
+        };
+        check(body.replace('$', MONO), Some(sans));
     }
     println!(
         "Local bundled faces selected=48 passed={} failed={failed} skipped=0",

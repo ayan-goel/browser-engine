@@ -103,6 +103,13 @@ impl ItemBox<'_> {
         }
     }
 
+    /// Clip the item's contents, which occupy the scene from `first`.
+    pub(super) fn confine(&self, scene: &mut Scene, first: usize, top: f64, height: f64) {
+        if let Some(edge) = self.edge {
+            boxes::confine(scene, first, self.border_box(top, height), edge.style);
+        }
+    }
+
     pub(super) fn paint(&self, scene: &mut Scene, top: f64, height: f64, dx: f64) -> Option<f64> {
         let edge = self.edge?;
         let inset = edge.inset();
@@ -156,6 +163,7 @@ impl Cursor<'_> {
             // Put decoration before its descendants, after prior siblings.
             let end = scene.items.len();
             let height = item.stretched(line);
+            item.confine(scene, item.first, top, height);
             baseline = baseline.or(item.paint(scene, top, height, 0.));
             scene.items[item.first..].rotate_left(end - item.first);
             item.close(scene, item.first);
@@ -172,7 +180,9 @@ impl Cursor<'_> {
                     baseline = baseline.or(bottom);
                 }
                 let next = self.items.get(i + 1).map_or(end, |i| i.first);
+                let inside = scene.items.len();
                 scene.items.extend(content.by_ref().take(next - item.first));
+                item.confine(scene, inside, top, height);
                 item.close(scene, start);
             }
         }

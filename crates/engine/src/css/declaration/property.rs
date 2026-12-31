@@ -2,13 +2,12 @@
 //! store the winning value in the matching cascade slot.
 use super::{Choice, Specified};
 use crate::css::{
-    BoxSizing, Display, Float, Overflow, OverflowWrap, Position, Transform,
+    BoxSizing, Display, Float, Overflow, OverflowWrap, Position, Transform, backdrop,
     border::BorderProperty,
     color::Color,
     decoration,
     dimensions::DimensionProperty,
-    extra, flex, generated, gradient, grid, limits, list_style, radius, sticky, table,
-    text_spacing,
+    extra, flex, generated, grid, ink, limits, list_style, radius, sticky, table, text_spacing,
     token::Token::{self, *},
     typography::TextProperty,
     ua,
@@ -38,7 +37,8 @@ pub(super) enum Property {
     InlineSize(Choice<bool>),
     Color(Choice<Color>),
     Transform(Choice<Transform>),
-    Background(gradient::Background),
+    Background(backdrop::Property),
+    Ink(ink::Property),
     Revert(ua::Revert),
 }
 
@@ -90,11 +90,19 @@ pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
             Property::Decoration(decoration::Property::parse(name, values)?)
         }
         "color" => Property::Color(Choice::parse(values, true, Color::parse)?),
-        "background" | "background-color" | "background-image" => {
-            Property::Background(gradient::Background::parse(name, values)?)
+        s if s.starts_with("background") || s.starts_with("mask") => {
+            Property::Background(backdrop::Property::parse(name, values)?)
+        }
+        s if s.starts_with("fill")
+            || s.starts_with("stroke")
+            || matches!(s, "clip-rule" | "stop-color" | "stop-opacity") =>
+        {
+            Property::Ink(ink::Property::parse(name, values)?)
         }
         "clear" | "visibility" | "opacity" | "box-shadow" | "object-fit" | "object-position"
-        | "aspect-ratio" => Property::Extra(extra::Property::parse(name, values)?),
+        | "aspect-ratio" | "text-overflow" | "line-clamp" => {
+            Property::Extra(extra::Property::parse(name, values)?)
+        }
         "content" | "counter-reset" | "counter-increment" => {
             Property::Content(generated::Property::parse(name, values)?)
         }
@@ -106,7 +114,12 @@ pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         {
             Property::Dimension(DimensionProperty::parse(name, values)?)
         }
-        s if s.starts_with("grid-") || matches!(s, "justify-items" | "justify-self") => {
+        s if s.starts_with("grid-")
+            || matches!(
+                s,
+                "grid" | "justify-items" | "justify-self" | "place-items" | "place-self"
+            ) =>
+        {
             Property::Grid(grid::Property::parse(name, values)?)
         }
         // The flex module rejects every name that nobody above claimed.
@@ -141,6 +154,7 @@ impl Property {
             Property::Color(ref value) => style.color = value.clone(),
             Property::Transform(value) => value.apply(style),
             Property::Background(ref value) => value.apply(style),
+            Property::Ink(ref value) => value.apply(style),
             Property::Revert(value) => value.apply(style),
         }
     }

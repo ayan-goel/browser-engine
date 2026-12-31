@@ -102,15 +102,15 @@ fn image_clipping_preserves_original_sampling_grid_and_transparency() {
         ..viewport(4, 4)
     };
     let pixels = painter.render(&scene, &images, view).unwrap();
-    let blue = [0, 0, 255, 255];
-    let row = [blue, blue, DARK, DARK];
-    assert_eq!(
-        pixels,
-        [row, row, [DARK; 4], [DARK; 4]]
-            .as_flattened()
-            .as_flattened()
-    );
     scene.items[1].clip = None;
+    // The clip hides pixels and changes none of those it leaves.
+    let whole = painter.render(&scene, &images, view).unwrap();
+    for (row, full) in pixels.chunks(16).zip(whole.chunks(16)) {
+        assert_eq!(row[..8], full[..8]);
+        assert_eq!(row[8..], [DARK; 2].as_flattened()[..]);
+    }
+    // Ink that fades out keeps its own color above what lies beneath.
+    assert_eq!(pixels[4..8], [2, 52, 165, 255]);
     let focused = View {
         focus: Some(0),
         ..view

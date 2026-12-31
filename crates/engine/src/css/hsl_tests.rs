@@ -1,41 +1,6 @@
 use super::{declarations, rejected, style};
 
 #[test]
-fn raw_argument_limit_includes_comments_before_substitution() {
-    for args in ["120 100% 50%", "120,100%,50%", "var(--h,120) 100% 50%"] {
-        for size in [1023, 1024, 1025] {
-            let padding = "x".repeat(size - args.len() - 4);
-            let value = format!("hsla({args}/*{padding}*/)");
-            if size > 1024 {
-                rejected(&value);
-                continue;
-            }
-            let css = format!("color:{value}");
-            assert_eq!(declarations(&css).len(), 1);
-            assert_eq!(
-                style(&format!("<p id=x style='{css}'>"), "x").color,
-                0x00ff00ff
-            );
-        }
-    }
-}
-
-#[test]
-fn expanded_tokens_are_charged_before_hsl_conversion() {
-    for size in [127, 128, 129] {
-        // The wrapper, three channels and final separator use five slots.
-        // Each comment leaves a distinct space without changing the hue.
-        let spaces = " /**/".repeat(size - 5);
-        let page = format!(
-            "<body style='color:blue'><p id=x style='--pair:120{spaces}100%;\
-             color:red;color:hsl(var(--pair) 50%)'>"
-        );
-        let expected = if size <= 128 { 0x00ff00ff } else { 0x0000ffff };
-        assert_eq!(style(&page, "x").color, expected);
-    }
-}
-
-#[test]
 fn invalid_tokens_never_enter_the_cascade() {
     for value in [
         "hsla(0,100%,50%,)",

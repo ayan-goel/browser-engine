@@ -1,20 +1,24 @@
 #[cfg(any(target_arch = "wasm32", test))]
-mod admission;
+pub(super) mod admission;
 mod regions;
 
-use super::sheets::Sheets;
+use super::{
+    pictures::{Pictures, source},
+    sheets::Sheets,
+};
 use crate::{
     Error, Failure, Grammar, Operation, PageFrame, PageRequest, RasterFrame, RasterRequest,
     Resource, Scale, Window,
 };
 use engine::css;
-use engine::html::{Document, NodeKind};
+use engine::html::{Document, NodeId, NodeKind};
 use engine::image::Images;
 use engine::layout::Scene;
 use engine::paint::{Painter, View};
 use engine::styled::{self, Picture};
+use engine::svg::{Inherited, Library};
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, hash_map::Entry};
 use std::io::{Read, Write};
 
 pub(super) fn serve(id: Operation, input: impl Read, mut output: impl Write) -> Result<(), Error> {
@@ -131,41 +135,57 @@ fn render(
     let sheets = Sheets::new(grammar, resources, preamble.as_ref());
     // Each fresh band uses the full viewport width. The scroll offset
     // and slice height affect paint only, never media selection.
-    let (styles, _) = css::compute_for_width(&doc, &|name| sheets.get(name), policy, width);
+    let height = f64::from(scale.columns(window.height));
+    let view = (width, height);
+    let mut styles = css::compute_for_view(&doc, &|name| sheets.get(name), policy, view);
     if !sheets.complete() {
         return Err(Failure::Layout);
     }
 
     let mut painter = Painter::new().map_err(|_| Failure::Layout)?;
     let mut images = Images::default();
-    let mut decoded = HashMap::new();
-    // Only the import-free guest runs under Wasmi's fuel ceiling. The
-    // native fixture worker still exercises the full image store.
-    #[cfg(target_arch = "wasm32")]
-    let mut admission = admission::Admission::default();
-    // Layout asks synchronously for visible images only. Cache failures
-    // as well as successes, so each name costs at most one decode.
-    let lookup = RefCell::new(|src: &str| {
-        let src = match &preamble {
-            Some(preamble) => preamble.name(src),
-            None => src.to_owned(),
-        };
-        let Resource::Image(bytes) = resources.get(&src)? else {
+    let mut pictures = Pictures::new(resources, preamble.as_ref());
+    if page {
+        css::attach(&mut styles, &mut images, &mut |images, name| {
+            pictures.load(images, name)
+        });
+    }
+    let styles = styles;
+    // Layout asks synchronously for visible images only.
+    let store = RefCell::new((images, pictures));
+    let library = std::cell::OnceCell::new();
+    let drawn = RefCell::new(HashMap::new());
+    let picture = |id: NodeId| {
+        let NodeKind::Element { name, attributes } = &doc.get(id)?.kind else {
             return None;
         };
-        *decoded.entry(src).or_insert_with(|| {
-            #[cfg(target_arch = "wasm32")]
-            let index = admission.decode(&mut images, bytes)?;
-            #[cfg(not(target_arch = "wasm32"))]
-            let index = images.decode(bytes).ok()?;
-            let image = images.get(index)?;
-            Some(Picture {
-                index,
-                width: image.width,
-                height: image.height,
-            })
+        let (images, pictures) = &mut *store.borrow_mut();
+        let index = if name == "svg" {
+            if !page {
+                return None;
+            }
+            // A box that is laid out again asks for its drawing again.
+            match drawn.borrow_mut().entry(id) {
+                Entry::Occupied(entry) => *entry.get(),
+                Entry::Vacant(entry) => {
+                    let library = library.get_or_init(|| Library::new(&doc));
+                    let ink = |id: NodeId| styles.get(&id)?.ink();
+                    let color = styles.get(&id).map(|style| style.color);
+                    let drawing = library.drawing(id, Inherited { color }, &ink)?;
+                    *entry.insert(images.insert_drawing(drawing)?)
+                }
+            }
+        } else {
+            pictures.load(images, source(attributes, page)?)?
+        };
+        let (width, height) = images.size(index)?;
+        let whole = |n: f64| n.round().clamp(1., 16_384.) as u32;
+        Some(Picture {
+            index,
+            width: whole(width),
+            height: whole(height),
         })
-    });
+    };
     let targets = if page && html.windows(5).any(|s| s.eq_ignore_ascii_case(b"<form")) {
         crate::search::controls(&doc)
     } else {
@@ -176,14 +196,10 @@ fn render(
         &styles,
         width,
         &painter.line_measure(),
-        &|id| {
-            let NodeKind::Element { attributes, .. } = &doc.get(id)?.kind else {
-                return None;
-            };
-            lookup.borrow_mut()(attributes.get("src")?)
-        },
+        &picture,
         &targets,
     );
+    let (mut images, mut pictures) = store.into_inner();
     // Transform only after layout so media queries and image selection
     // agree with both discovery passes, even past the original right edge.
     let pan = left.map(|requested| crate::Pan {
@@ -197,6 +213,12 @@ fn render(
         scroll: 0.,
         focus: None,
     };
+    if page {
+        let top = f64::from(window.offset) / scale.factor();
+        let rows = top..top + f64::from(window.height) / scale.factor();
+        let wanted = images.visible(&scene, rows);
+        pictures.reveal(&mut images, &wanted);
+    }
     let rgba = painter
         .render_window(&scene, &images, view, window.offset as usize)
         .map_err(|_| Failure::Layout)?;

@@ -98,6 +98,7 @@ pub(in crate::styled) fn collect<'a>(
             }
         }
         let mut item = ItemBox {
+            node: entry.id,
             range,
             edge,
             image,

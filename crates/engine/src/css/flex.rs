@@ -29,6 +29,8 @@ pub(super) enum Property {
     // A missing component keeps the earlier value. The shorthand sets both.
     Flow(Option<Choice<Direction>>, Option<Choice<Wrap>>),
     Lines(Choice<Content>),
+    /// Both axes, the lines first.
+    Contents(Choice<Content>, Choice<Content>),
     // The shorthand always replaces all three.
     Factors(Choice<f64>, Choice<f64>, Choice<Size>),
 }
@@ -62,6 +64,7 @@ impl Property {
             Self::Flow(a, b) => {
                 a.is_none_or(|v| matches!(v, Initial)) && b.is_none_or(|v| matches!(v, Initial))
             }
+            Self::Contents(a, b) => matches!((a, b), (Initial, Initial)),
             Self::Factors(..) => matches!(self, Self::Factors(Initial, Initial, Initial)),
         }
     }
@@ -95,6 +98,9 @@ impl Property {
                 draft.wrap = wrap.unwrap_or(draft.wrap);
             }
             Self::Lines(v) => draft.lines = v,
+            Self::Contents(lines, justify) => {
+                (draft.lines, draft.justify) = (lines, justify);
+            }
             Self::Factors(grow, shrink, basis) => {
                 (draft.grow, draft.shrink, draft.basis) = (grow, shrink, basis);
             }
@@ -103,6 +109,14 @@ impl Property {
 }
 
 impl Draft {
+    pub(super) fn align(&mut self, own: bool, value: Choice<Align>) {
+        if own {
+            self.own = value;
+        } else {
+            self.items = value;
+        }
+    }
+
     pub fn resolve(self, output: &Computed, parent: &Computed, rem: f64) -> Option<Box<Flex>> {
         let (first, inherited, parent) = (&INITIAL, parent, parent.flex());
         let length = |m| match m {

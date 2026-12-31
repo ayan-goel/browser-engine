@@ -163,7 +163,7 @@ fn values_clamp_and_unsupported_ones_leave_the_earlier_declaration() {
         ("half", Some(204)),
         ("0.5px", Some(204)),
         ("0.5 0.5", Some(204)),
-        ("calc(0.5)", Some(204)),
+        ("calc(0.25 * 2)", Some(128)),
         ("", Some(204)),
     ] {
         let scene = render(&format!(

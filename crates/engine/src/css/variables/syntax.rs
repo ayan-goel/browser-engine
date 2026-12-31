@@ -1,13 +1,13 @@
-use crate::css::{
-    calc::MAX_BYTES,
-    token::{
-        Token::{self, *},
-        escaped, tokenize, trim,
-    },
+use crate::css::token::{
+    Token::{self, *},
+    escaped, tokenize, trim,
 };
 use std::rc::Rc;
 
 use super::{MAX_COMPONENTS, MAX_DEPTH};
+
+/// One piece of a value. A picture written into a sheet can be this long.
+const MAX_BYTES: usize = 256 << 10;
 
 #[derive(Debug, PartialEq)]
 pub(in crate::css) enum Component<'a> {
@@ -77,6 +77,12 @@ impl Parser {
         let mut parts = Vec::new();
         for &token in input {
             let (function, args) = match token {
+                // An address is one piece of text, however many colons and
+                // slashes it has. No variable inside one means anything.
+                Function(name, _) if escaped::matches(name, "url") => {
+                    parts.push(Component::Leaf(token));
+                    continue;
+                }
                 Function(function, args) => (function, args),
                 Group(args) => ("", args),
                 Name(s) | EscapedName(s) | Quoted(s) | Hash(s) | Number(_, s)
@@ -84,7 +90,7 @@ impl Parser {
                 {
                     return None;
                 }
-                Invalid | Block(_) | Brackets(_) | Delim(')' | ']' | '}' | ';' | '!') => {
+                Invalid | Block(_) | Delim(')' | ']' | '}' | ';' | '!') => {
                     return None;
                 }
                 _ => {

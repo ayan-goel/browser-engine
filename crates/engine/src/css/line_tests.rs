@@ -86,7 +86,6 @@ fn invalid_line_math_rejects_the_entire_declaration() {
         "2 *",
         "1e999cqw",
         "1e308px * 2",
-        "calc(2px)",
         "sign(2px) + 10px",
     ] {
         let css = format!("line-height:calc({args})!important");

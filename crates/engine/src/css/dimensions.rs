@@ -9,9 +9,10 @@ use super::{
 };
 
 mod axis;
-mod compare;
+pub(super) mod compare;
 mod hints;
 pub(super) use axis::Axis;
+pub(crate) use axis::Hug;
 
 #[derive(Clone, Copy)]
 pub(super) enum Size {
@@ -19,6 +20,7 @@ pub(super) enum Size {
     Revert,
     Length(Measure),
     Calc { sum: Sum, nonnegative: bool },
+    Compared(compare::Kept),
 }
 
 impl Size {
@@ -28,6 +30,7 @@ impl Size {
             Self::Revert => unreachable!("only box edges admit rollback"),
             Self::Length(m) => length(m, em, rem),
             Self::Calc { sum, nonnegative } => sum.resolve(em, rem, nonnegative),
+            Self::Compared(kept) => kept.resolve(em, rem),
         }
     }
 }
@@ -49,6 +52,13 @@ pub(super) fn edge(tokens: &[Token<'_>], padding: bool) -> Option<Size> {
             sum: Sum::from_tokens(&super::variables::tokens(args)?)?,
             nonnegative: padding,
         }),
+        [Function(name, _) | Token::Expanded(name, _)]
+            if ["min", "max", "clamp"]
+                .iter()
+                .any(|key| name.eq_ignore_ascii_case(key)) =>
+        {
+            compare::Kept::parse(tokens).map(Size::Compared)
+        }
         _ if padding => Measure::nonnegative(tokens).map(Size::Length),
         [Name(s)] if s.eq_ignore_ascii_case("auto") => Some(Size::Auto),
         [token] => Measure::parse(*token).map(Size::Length),
@@ -116,6 +126,14 @@ impl Dimensions {
             margin,
             padding,
             bare: [false; 2],
+        }
+    }
+
+    /// The keyword that sizes this width by its content.
+    pub fn hug(&self) -> Option<Hug> {
+        match self.width {
+            Value(Axis::Content(hug)) => Some(hug),
+            _ => None,
         }
     }
 

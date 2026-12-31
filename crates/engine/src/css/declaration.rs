@@ -1,8 +1,9 @@
 mod parse;
 mod property;
+use parse::any;
 #[cfg(test)]
 pub(super) use parse::declarations;
-pub(super) use parse::with_faces;
+pub(super) use parse::{accepts, with_faces};
 use property::{Property, property};
 
 use super::{
@@ -15,7 +16,7 @@ use super::{
         Token::{self, *},
         trim,
     },
-    typography::Text,
+    typography::{Faces, Text},
     variables::{self, Custom, Environment, Template},
 };
 
@@ -180,6 +181,21 @@ pub(super) struct Declaration<'a> {
     value: Value<'a>,
 }
 
+/// A property whose variables are in place, read like any other.
+fn substituted(name: &str, parts: &[variables::Component<'_>], faces: &Faces) -> Option<Property> {
+    let values = variables::tokens(parts)?;
+    let values = trim(&values);
+    let read = |name: &str, values: &[Token<'_>]| {
+        super::simplify::simplify(values)
+            .and_then(|parts| any(name, trim(&variables::tokens(&parts)?), faces))
+            .or_else(|| any(name, values, faces))
+    };
+    read(name, values).or_else(|| {
+        let (name, values) = super::spelling::canonical(name, values)?;
+        read(&name, &values)
+    })
+}
+
 impl<'a> Declaration<'a> {
     pub(super) fn custom(&self) -> Option<&Custom<'a>> {
         match &self.value {
@@ -199,7 +215,13 @@ impl<'a> Declaration<'a> {
         }
     }
 
-    pub(super) fn apply(&self, style: &mut Specified, env: &Environment<'a>, element: &str) {
+    pub(super) fn apply(
+        &self,
+        style: &mut Specified,
+        env: &Environment<'a>,
+        element: &str,
+        faces: &Faces,
+    ) {
         match &self.value {
             Value::Custom(_) => {}
             Value::Ready(property) => property.apply(style, element),
@@ -207,8 +229,8 @@ impl<'a> Declaration<'a> {
                 // An invalid computed value still won the cascade. Apply unset
                 // at its own priority, including every border shorthand field.
                 env.expand(template)
-                    .and_then(|parts| property(name, trim(&variables::tokens(&parts)?)))
-                    .or_else(|| property(name, &[Name("unset")]))
+                    .and_then(|parts| substituted(name, &parts, faces))
+                    .or_else(|| any(name, &[Name("unset")], faces))
                     .expect("pending properties were validated with unset")
                     .apply(style, element);
             }

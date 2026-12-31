@@ -34,7 +34,6 @@ fn initial_and_absent_limits_keep_ordinary_storage() {
         "max-width:min(10px,)",
         "min-width:min-content",
         "max-width:fit-content",
-        "max-width:calc(10px * 2)",
         "min-width:revert",
         "max-inline-size:10px 20px",
         "max-inline-depth:10px",

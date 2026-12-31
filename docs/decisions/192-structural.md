@@ -39,7 +39,7 @@ work guarantee beyond existing document and guest limits.
 ## Grammar and bounds
 
 Use the [existing function token](../../crates/engine/src/css/token.rs)
-for balanced grouping. Parse its [raw argument](../../crates/engine/src/css/selector/child.rs)
+for balanced grouping. Parse its [raw argument](../../crates/engine/src/css/selector/nth.rs)
 as an integer formula once, since floating-point tokens erase decimal
 and exponent spelling. Names, odd, even and n ignore ASCII case. Allow
 outer CSS whitespace and whitespace on either side of the offset sign.

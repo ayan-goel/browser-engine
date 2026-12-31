@@ -87,7 +87,7 @@ pub const CASES: &[Case] = &[
     ),
     (
         "unknown family",
-        "<p style='margin:0;font-family:Nowhere,\"No Such\"'>ab c</p>d",
+        "<p style='margin:0;font-family:Nowhere Serif,\"No Such\"'>ab c</p>d",
         &[("ab", 0.00, 9.5), ("c", 19.09, 9.5), ("d", 0.00, 29.5)],
     ),
 ];

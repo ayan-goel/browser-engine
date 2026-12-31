@@ -24,6 +24,11 @@ impl Axis {
         self.px + (self.fraction + (1. - self.scale) * 0.5) * extent
     }
 
+    /// The move alone, for a box of this extent.
+    pub(crate) fn shift(self, extent: f64) -> f64 {
+        self.px + self.fraction * extent
+    }
+
     fn append(&mut self, scale: bool, argument: Token<'_>) -> Option<()> {
         let Number(value, unit) = argument else {
             return None;
@@ -54,6 +59,22 @@ pub(crate) struct Transform {
 }
 
 impl Transform {
+    pub(crate) fn scales(&self) -> bool {
+        self.x.scale != 1. || self.y.scale != 1.
+    }
+
+    /// The same without its moves.
+    pub(crate) fn still(self) -> Self {
+        let still = |axis: Axis| Axis {
+            scale: axis.scale,
+            ..Axis::IDENTITY
+        };
+        Self {
+            x: still(self.x),
+            y: still(self.y),
+        }
+    }
+
     fn function(&mut self, name: &str, args: &[Token<'_>]) -> Option<()> {
         let mut parts = args.split(|t| *t == Delim(','));
         let [a] = trim(parts.next()?) else {
@@ -134,6 +155,12 @@ impl Choice<Transform> {
 impl super::Computed {
     pub(crate) fn block_transform(&self) -> Option<&Transform> {
         let transform = self.effects()?.transform.as_ref()?;
-        (self.display == super::Display::Block && !self.positioned()).then_some(transform)
+        (self.display.is_block() && !self.positioned()).then_some(transform)
+    }
+
+    /// The transform of a box that is placed on its own, after the layout of
+    /// everything around it.
+    pub(crate) fn placed_transform(&self) -> Option<&Transform> {
+        self.effects()?.transform.as_ref()
     }
 }

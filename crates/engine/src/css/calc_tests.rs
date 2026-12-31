@@ -48,7 +48,6 @@ fn calc_rejects_incomplete_sums_and_unsupported_properties() {
         "0% 2px",
         "+ 2px",
         "1px / 0",
-        "calc(1px)",
         "auto",
         "1deg",
         "1px + 1vw",
@@ -66,23 +65,16 @@ fn calc_rejects_incomplete_sums_and_unsupported_properties() {
             assert!(declarations(&css).is_empty(), "{css}");
         }
     }
-    // The expanded grammar applies only to line height.
+    // A plain number is a factor for this one property.
     for (args, pixels) in [("0", 0.), ("2", 32.), ("1em * 3", 48.), ("(2em)", 32.)] {
-        let css = format!("margin:1px calc({args}) 3px!important");
-        assert!(declarations(&css).is_empty(), "{css}");
         let page =
             format!("<div id=x style='line-height:17px;line-height:calc({args})!important'>");
         assert_eq!(style(&page, "x").line_height, pixels, "{args}");
     }
     for css in [
         "width:calc(1px) 2px",
-        "height:calc(2px * 2)",
-        "border:calc(1px) solid",
-        "font-size:calc(1em)",
         "line-height:calc(1em) 2px",
         "line-height:calc(1em",
-        "line-height:1ex",
-        "margin:1ex",
         "padding:calc(1px) -1px",
         "margin-left:calc(1px) 0",
         "padding:calc (1px)",
@@ -103,14 +95,10 @@ fn calc_rejects_incomplete_sums_and_unsupported_properties() {
 }
 
 #[test]
-fn over_budget_sums_preserve_prior_values_and_following_declarations() {
-    for count in [31, 32, 33] {
-        let args = vec!["1px"; count].join(" + ");
-        check_limit(&args, if count <= 32 { count as f64 } else { 7. });
-    }
-    for bytes in [1023, 1024, 1025] {
-        let args = format!("1px{}", " ".repeat(bytes - 3));
-        check_limit(&args, if bytes <= 1024 { 1. } else { 7. });
+fn long_sums_reduce_and_keep_the_following_declarations() {
+    // A sum that reduces to one length has no budget of its own.
+    for count in [31, 33, 300] {
+        check_limit(&vec!["1px"; count].join(" + "), count as f64);
     }
 }
 
@@ -186,6 +174,8 @@ fn dimensions_keep_both_coefficients_and_do_not_change_other_axis_bits() {
         nonnegative: true,
     };
     assert_eq!(x.width(), dim(-24., 43.125));
+    // Opposite percentages cancel, but a height that names any still needs
+    // the height of its container.
     assert_eq!(x.height(), dim(20., 0.));
     assert_eq!(x.vertical_align(), super::VerticalAlign::TextBottom);
     assert!(x.list_inside());

@@ -28,8 +28,7 @@ fn cascade_keeps_logical_names_and_resolves_inherited_resets() {
 fn unsupported_and_malformed_values_cannot_displace_a_winner() {
     for bad in [
         "",
-        "justify",
-        "match-parent",
+        "justified",
         "left right",
         "right right",
         "end,",
@@ -38,7 +37,6 @@ fn unsupported_and_malformed_values_cannot_displace_a_winner() {
         "unset end",
         "2px",
         "\"left\"",
-        "var(--x)",
     ] {
         let css = format!("text-align:{bad}!important");
         assert!(declarations(&css).is_empty(), "{bad}");

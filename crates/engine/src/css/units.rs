@@ -1,4 +1,54 @@
 use super::token::Token::{self, Number};
+use std::cell::Cell;
+
+type Window = Option<(f64, Option<f64>)>;
+
+thread_local! {
+    /// The window of the style pass that is running, if it has one. Lengths
+    /// about it become pixels while they are read, so nothing keeps this.
+    static WINDOW: Cell<Window> = const { Cell::new(None) };
+}
+
+/// Run one style pass with this window and restore the previous one.
+pub(super) fn within<T>(window: Window, pass: impl FnOnce() -> T) -> T {
+    let previous = WINDOW.replace(window);
+    let result = pass();
+    WINDOW.set(previous);
+    if previous.is_none() {
+        super::dimensions::compare::release();
+    }
+    result
+}
+
+/// The same length in a unit that every property reads. Units of the window
+/// become pixels. Units of the font use the usual proportions of its size.
+pub(super) fn replace(n: f64, unit: &str) -> Option<(f64, &'static str)> {
+    let unit = unit.to_ascii_lowercase();
+    let relative = match unit.as_str() {
+        "ch" | "ex" => 0.5,
+        "cap" => 0.7,
+        "ic" => 1.,
+        "lh" => 1.2,
+        _ => 0.,
+    };
+    if relative != 0. {
+        return Some((n * relative, "em"));
+    }
+    // The small, large and dynamic windows are one here.
+    let axis = match unit.len() {
+        3 | 5 if matches!(unit.as_bytes()[0], b's' | b'l' | b'd') => &unit[1..],
+        _ => &unit[..],
+    };
+    let (width, height) = WINDOW.get()?;
+    let size = match axis {
+        "vw" | "vi" => width,
+        "vh" | "vb" => height?,
+        "vmin" => width.min(height?),
+        "vmax" => width.max(height?),
+        _ => return None,
+    };
+    Some((n * size / 100., "px"))
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Measure {

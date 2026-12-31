@@ -47,6 +47,7 @@ impl Id {
                     MediaType::Jpeg => 7,
                     MediaType::Gif => 8,
                     MediaType::Svg => 25,
+                    MediaType::Webp => 27,
                 };
                 let url = content.url.document_key().as_bytes();
                 let length = 2 + url.len() + content.body.len();
@@ -136,6 +137,7 @@ impl Id {
             (7, Some(Subresource::Image)) => MediaType::Jpeg,
             (8, Some(Subresource::Image)) => MediaType::Gif,
             (25, Some(Subresource::Image)) if self.contract == Contract::Public => MediaType::Svg,
+            (27, Some(Subresource::Image)) if self.contract == Contract::Public => MediaType::Webp,
             (26, None) if self.contract == Contract::Public => {
                 return Err(Error::Moved(self.read_move(input, length, initial)?));
             }

@@ -135,6 +135,15 @@ impl Property {
             "align-content" => Self::Lines(choice(tokens, |v| {
                 content(v).filter(|v| !matches!(v, Content::Left | Content::Right))
             })?),
+            "place-content" => {
+                let mut parts = tokens.split(|t| *t == Space).filter(|p| !p.is_empty());
+                let first = parts.next()?;
+                let second = parts.next().unwrap_or(first);
+                if parts.next().is_some() {
+                    return None;
+                }
+                Self::Contents(choice(first, content)?, choice(second, content)?)
+            }
             "flex-basis" => Self::Basis(choice(tokens, basis)?),
             _ => return None,
         })

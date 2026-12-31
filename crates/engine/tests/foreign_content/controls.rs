@@ -11,14 +11,14 @@ fn blanks(scene: &Scene) -> Vec<(engine::layout::Rect, Option<usize>)> {
 }
 
 #[test]
-fn a_large_drawing_costs_one_style_and_one_item() {
+fn a_large_drawing_costs_one_item_and_a_bounded_number_of_styles() {
     let page = |shapes: usize| {
         let shapes = "<g><path d='M0 0h9' class=a style='fill:red'/></g>".repeat(shapes);
         format!(
             "<!doctype html><style>path{{fill:blue}}</style><p>A<svg width=20 height=10>{shapes}</svg>B"
         )
     };
-    let (small, large) = (page(1), page(6000));
+    let (small, large) = (page(1), page(30_000));
     let count = |html: &str| {
         let doc = parse([html.as_bytes()], None).unwrap();
         (
@@ -26,7 +26,11 @@ fn a_large_drawing_costs_one_style_and_one_item() {
             render(html, 240.).items.len(),
         )
     };
-    assert_eq!(count(&small), count(&large));
+    // A rule may color the parts of a drawing. Past the limit they keep the
+    // colors of their own attributes.
+    let ((few, items), (many, same)) = (count(&small), count(&large));
+    assert_eq!(items, same);
+    assert_eq!((few, many), (7, 10_006));
     assert!(observe(&small, 240) == observe(&large, 240));
 }
 

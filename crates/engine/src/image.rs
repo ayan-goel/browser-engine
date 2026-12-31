@@ -4,10 +4,19 @@
 mod gif;
 #[cfg(not(target_arch = "wasm32"))]
 pub use gif::sequence::{GifSelection, gif_frame};
+mod header;
+pub use header::measure;
+mod inline;
+pub use inline::inline;
 mod jpeg;
 mod png;
 #[cfg(test)]
 mod tests;
+mod visible;
+mod webp;
+
+use crate::{css::Backdrop, svg::Drawing};
+use std::sync::Arc;
 
 const MAX_ENCODED: usize = 8 << 20;
 const MAX_LIVE: usize = 128 << 20;
@@ -25,6 +34,7 @@ pub enum Expansion {
     PngFilteredBytes(usize),
     GifIndices(usize),
     JpegBlocks(usize),
+    WebpPixels(usize),
 }
 
 #[derive(Clone)]
@@ -54,10 +64,20 @@ impl std::fmt::Display for DecodeError {
 
 impl std::error::Error for DecodeError {}
 
+#[derive(Clone)]
+enum Entry {
+    /// Only the size so far.
+    Expected(u32, u32),
+    Bitmap(Image),
+    Drawing(Arc<Drawing>),
+}
+
 /// Indices are valid only in the owning document. Drop the store on replacement.
 #[derive(Clone, Default)]
 pub struct Images {
-    entries: Vec<Image>,
+    entries: Vec<Entry>,
+    /// Layers behind boxes, in the order they paint.
+    layers: Vec<Backdrop>,
     live_bytes: usize,
 }
 
@@ -79,14 +99,49 @@ impl Images {
         bytes: &[u8],
         admit: impl FnOnce(usize, Expansion) -> bool,
     ) -> Result<usize, DecodeError> {
+        let index = self.entries.len();
+        if index >= MAX_IMAGES {
+            return Err(DecodeError::Limit("image count"));
+        }
+        let image = self.read(bytes, admit)?;
+        self.publish(index, image)
+    }
+
+    /// Hold a place for a picture whose size is known.
+    pub fn expect(&mut self, (width, height): (u32, u32)) -> Option<usize> {
+        let index = self.entries.len();
+        (index < MAX_IMAGES).then(|| {
+            self.entries.push(Entry::Expected(width, height));
+            index
+        })
+    }
+
+    /// Decode a picture into the place held for it. Refusals and damage
+    /// leave the place empty, and an empty place paints nothing.
+    pub fn fulfill(
+        &mut self,
+        index: usize,
+        bytes: &[u8],
+        admit: impl FnOnce(usize, Expansion) -> bool,
+    ) -> Result<(), DecodeError> {
+        if !matches!(self.entries.get(index), Some(Entry::Expected(..))) {
+            return Err(DecodeError::Unsupported);
+        }
+        let image = self.read(bytes, admit)?;
+        self.live_bytes += image.rgba.len();
+        self.entries[index] = Entry::Bitmap(image);
+        Ok(())
+    }
+
+    fn read(
+        &self,
+        bytes: &[u8],
+        admit: impl FnOnce(usize, Expansion) -> bool,
+    ) -> Result<Image, DecodeError> {
         // Bound input work before parsing. Tiny images also need a slot limit
         // because their metadata can outweigh the pixels.
         if bytes.len() > MAX_ENCODED {
             return Err(DecodeError::Limit("encoded bytes"));
-        }
-        let index = self.entries.len();
-        if index >= MAX_IMAGES {
-            return Err(DecodeError::Limit("image count"));
         }
         let remaining = MAX_LIVE - self.live_bytes;
         let check = |rgba_bytes: usize, expansion| {
@@ -94,17 +149,17 @@ impl Images {
                 .then_some(())
                 .ok_or(DecodeError::Limit("decode work"))
         };
-        let image = if bytes.starts_with(png::SIGNATURE) {
-            png::decode_with(bytes, remaining, check)?
+        if bytes.starts_with(png::SIGNATURE) {
+            png::decode_with(bytes, remaining, check)
         } else if bytes.starts_with(jpeg::SIGNATURE) {
-            jpeg::decode_with(bytes, remaining, check)?
-        } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
-            gif::decode_with(bytes, remaining, check)?
+            jpeg::decode_with(bytes, remaining, check)
+        } else if gif::SIGNATURES.iter().any(|s| bytes.starts_with(s)) {
+            gif::decode_with(bytes, remaining, check)
+        } else if webp::is(bytes) {
+            webp::decode_with(bytes, remaining, check)
         } else {
-            return Err(DecodeError::Unsupported);
-        };
-
-        self.publish(index, image)
+            Err(DecodeError::Unsupported)
+        }
     }
 
     /// Import one complete straight-alpha RGBA8 frame after decoding in a
@@ -145,12 +200,55 @@ impl Images {
             .try_reserve(1)
             .map_err(|_| DecodeError::Limit("allocation"))?;
         self.live_bytes += image.rgba.len();
-        self.entries.push(image);
+        self.entries.push(Entry::Bitmap(image));
         Ok(index)
     }
 
+    /// Keep a vector drawing beside the decoded pictures.
+    pub fn insert_drawing(&mut self, drawing: Drawing) -> Option<usize> {
+        let index = self.entries.len();
+        (index < MAX_IMAGES).then(|| {
+            self.entries.push(Entry::Drawing(Arc::new(drawing)));
+            index
+        })
+    }
+
+    /// The decoded pixels, unless this index names a drawing.
     pub fn get(&self, index: usize) -> Option<&Image> {
-        self.entries.get(index)
+        match self.entries.get(index)? {
+            Entry::Bitmap(image) => Some(image),
+            Entry::Expected(..) | Entry::Drawing(_) => None,
+        }
+    }
+
+    pub(crate) fn drawing(&self, index: usize) -> Option<&Drawing> {
+        match self.entries.get(index)? {
+            Entry::Drawing(drawing) => Some(drawing),
+            Entry::Expected(..) | Entry::Bitmap(_) => None,
+        }
+    }
+
+    /// The size in CSS pixels of either kind.
+    pub fn size(&self, index: usize) -> Option<(f64, f64)> {
+        Some(match self.entries.get(index)? {
+            Entry::Expected(width, height) => (f64::from(*width), f64::from(*height)),
+            Entry::Bitmap(image) => (image.width.into(), image.height.into()),
+            Entry::Drawing(drawing) => drawing.size(),
+        })
+    }
+
+    /// Store the layers of one box and return where they start.
+    pub(crate) fn back(&mut self, layers: Vec<Backdrop>) -> Option<u32> {
+        let first = self.layers.len();
+        if layers.is_empty() || first + layers.len() > MAX_IMAGES {
+            return None;
+        }
+        self.layers.extend(layers);
+        Some(first as u32)
+    }
+
+    pub(crate) fn backdrop(&self, index: u32) -> Option<&Backdrop> {
+        self.layers.get(index as usize)
     }
 }
 

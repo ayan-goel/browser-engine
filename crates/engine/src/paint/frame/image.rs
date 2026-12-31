@@ -1,5 +1,5 @@
-//! Destination clipping and nearest-neighbor sampling of decoded pixels.
-use super::{Frame, Image, PaintError, Rect};
+//! Destination clipping and sampling of decoded pixels.
+use super::{Frame, Image, PaintError, Rect, resample::Scaled};
 use crate::image::Images;
 use crate::layout::{Item, Paint};
 use crate::paint::visible_box;
@@ -13,11 +13,7 @@ impl Frame {
         images: &Images,
     ) -> Result<(), PaintError> {
         let (index, dest) = match item.paint {
-            Paint::Image { index } => {
-                let image = images.get(index).ok_or(PaintError::MissingImage)?;
-                self.image(visible, bounds, image);
-                return Ok(());
-            }
+            Paint::Image { index } => (index, bounds),
             Paint::FittedImage { index, destination } => {
                 // Expand the local offset before adding the page origin.
                 // Each scroll band samples the same destination.
@@ -31,25 +27,30 @@ impl Frame {
             }
             _ => unreachable!("only images are sent to the bitmap sampler"),
         };
-        let image = images.get(index).ok_or(PaintError::MissingImage)?;
-        if let Some(region) = visible_box(visible, dest) {
-            self.image(region, dest, image);
+        let Some(region) = visible_box(visible, dest) else {
+            return Ok(());
+        };
+        if let Some(drawing) = images.drawing(index) {
+            self.drawing(region, dest, drawing, None);
+            return Ok(());
         }
+        let Some(image) = images.get(index) else {
+            // A place held for a picture that could not be decoded.
+            let held = images.size(index).is_some();
+            return held.then_some(()).ok_or(PaintError::MissingImage);
+        };
+        self.image(region, dest, image);
         Ok(())
     }
 
     pub(super) fn image(&mut self, visible: Rect, bounds: Rect, image: &Image) {
         // Sample against the original destination. Renormalizing the clipped
         // rectangle would stretch the remaining image on every scroll.
-        let source = |p: usize, start: f64, length: f64, n: u32| {
-            let unit = (p as f64 + 0.5 - start) / length;
-            ((unit * f64::from(n)) as usize).min(n as usize - 1)
-        };
-        let (pixels, _) = image.rgba.as_chunks::<4>();
+        let own = (image.width as usize, image.height as usize);
+        let shown = (bounds.width, bounds.height);
+        let scaled = Scaled::new(image.rgba.as_chunks().0, own, shown);
         self.composite(visible, |x, y| {
-            let i = source(x, bounds.x, bounds.width, image.width);
-            let j = source(y, bounds.y, bounds.height, image.height);
-            pixels[j * image.width as usize + i]
+            scaled.at(x as f64 + 0.5 - bounds.x, y as f64 + 0.5 - bounds.y)
         });
     }
 }

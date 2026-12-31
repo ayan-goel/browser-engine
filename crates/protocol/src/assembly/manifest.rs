@@ -106,7 +106,9 @@ impl Manifest {
                 Resource::Image(bytes)
             }
             // The decoder inside the sealed renderer judges the markup.
-            (2, MediaType::Svg) if self.grammar == Grammar::Page => Resource::Image(bytes),
+            (2, MediaType::Svg | MediaType::Webp) if self.grammar == Grammar::Page => {
+                Resource::Image(bytes)
+            }
             _ => return Err(Error::Malformed),
         })
     }

@@ -80,8 +80,9 @@ mod tests {
             .zip(&plain.glyphs)
             .map(|(a, b)| (a.x - b.x).round())
             .collect();
-        // The two marks keep the q's origin. The format character adds none.
-        assert_eq!(shifts, [0., 3., 6., 16., 16., 16., 19., 19.]);
+        // The two marks keep the q's origin. The format character has no
+        // glyph to move, but still separates two clusters.
+        assert_eq!(shifts, [0., 3., 6., 16., 16., 16., 19.]);
         assert!((run.advance - plain.advance - 22.).abs() < 1e-9);
         let separate = font.measure("A", 20.).unwrap() + font.measure("V", 20.).unwrap();
         assert!(font.measure("AV", 20.).unwrap() < separate);

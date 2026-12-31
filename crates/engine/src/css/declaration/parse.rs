@@ -1,26 +1,44 @@
 use super::{Custom, Declaration, Property, Template, Value, property};
 use crate::css::quirks;
+use crate::css::simplify::simplify;
+use crate::css::spelling::canonical;
 use crate::css::token::{
     Token::{self, *},
     tokenize, trim,
 };
 use crate::css::typography::{Faces, TextProperty};
+use crate::css::variables::tokens;
 
 fn value<'a>(name: &'a str, values: &[Token<'a>], faces: &Faces) -> Option<Value<'a>> {
     if name.starts_with("--") || name.contains('\\') {
         return Custom::parse(name, values).map(Value::Custom);
     }
     let key = name.to_ascii_lowercase();
-    if let Some(parsed) = property(&key, values)
-        .or_else(|| TextProperty::parse(&key, values, faces).map(Property::Text))
+    // The exact spelling first, so nothing this engine reads is rewritten.
+    read(&key, values, faces).or_else(|| {
+        let (key, values) = canonical(&key, values)?;
+        read(&key, &values, faces)
+    })
+}
+
+/// Text needs the page's own font names. Nothing else does.
+pub(super) fn any(key: &str, values: &[Token<'_>], faces: &Faces) -> Option<Property> {
+    property(key, values).or_else(|| TextProperty::parse(key, values, faces).map(Property::Text))
+}
+
+fn read<'a>(key: &str, values: &[Token<'a>], faces: &Faces) -> Option<Value<'a>> {
+    let ready = |values: &[Token<'_>]| any(key, values, faces);
+    let reduced = simplify(values);
+    let shorter = reduced.as_ref().and_then(|parts| tokens(parts));
+    // A property that reads its own arithmetic still gets the original.
+    if let Some(parsed) = shorter
+        .and_then(|values| ready(&values))
+        .or_else(|| ready(values))
     {
         return Some(Value::Ready(parsed));
     }
     if faces.1
-        && let Some(parsed) = quirks::rewrite(&key, values, |values| {
-            property(&key, values)
-                .or_else(|| TextProperty::parse(&key, values, faces).map(Property::Text))
-        })
+        && let Some(parsed) = quirks::rewrite(key, values, ready)
     {
         return Some(Value::Ready(parsed));
     }
@@ -30,26 +48,20 @@ fn value<'a>(name: &'a str, values: &[Token<'a>], faces: &Faces) -> Option<Value
     if !values.iter().any(|t| matches!(t, Function(..) | Group(_))) {
         return None;
     }
-    match property(&key, &[Name("unset")])? {
-        Property::Color(_)
-        | Property::Background(_)
-        | Property::Border(_)
-        | Property::Radius(_)
-        | Property::Dimension(_)
-        | Property::Sticky(crate::css::sticky::Property::Insets(_))
-        | Property::Limit(_)
-        | Property::Flex(_)
-        | Property::Grid(_)
-        | Property::Content(_)
-        | Property::Extra(_)
-        | Property::Decoration(_)
-        | Property::Sizing(_) => {}
-        _ => return None,
-    }
+    ready(&[Name("unset")])?;
     let template = Template::parse(values)?;
     template
         .has_variables()
-        .then_some(Value::Pending(key, template))
+        .then_some(Value::Pending(key.into(), template))
+}
+
+/// Whether this engine has a use for `name: value`.
+pub(in crate::css) fn accepts(part: &[Token<'_>], faces: &Faces) -> bool {
+    let [Name(name) | EscapedName(name), tail @ ..] = part else {
+        return false;
+    };
+    matches!(trim(tail), [Delim(':'), values @ ..]
+        if name.starts_with("--") || value(name, trim(values), faces).is_some())
 }
 
 #[cfg(test)]
@@ -62,9 +74,10 @@ pub(in crate::css) fn with_faces<'a>(css: &'a str, faces: &Faces) -> Vec<Declara
         .split(|t| *t == Delim(';'))
         .filter_map(|part| {
             let mut part = trim(part);
-            // Nested at-rules end at their block even without a semicolon.
-            while matches!(part.first(), Some(Delim('@'))) {
-                let end = part.iter().position(|t| matches!(t, Block(_)))?;
+            // A nested rule ends at its block even without a semicolon. A
+            // custom property alone may hold a block as its value.
+            let custom = matches!(part.first(), Some(Name(n)) if n.starts_with("--"));
+            while !custom && let Some(end) = part.iter().position(|t| matches!(t, Block(_))) {
                 part = trim(&part[end + 1..]);
             }
             let [Name(name) | EscapedName(name), tail @ ..] = part else {

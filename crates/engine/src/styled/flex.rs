@@ -27,6 +27,7 @@ pub(super) use justify::Spacing;
 pub(super) use schedule::{Context, contents};
 
 pub(super) struct ItemBox<'a> {
+    pub node: NodeId,
     pub range: Range<usize>,
     pub edge: Option<InlineBox<'a>>,
     pub image: Option<Graphic>,

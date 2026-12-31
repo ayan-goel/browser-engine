@@ -90,6 +90,8 @@ pub struct Canvas {
     pub color: u32,
     /// Repeats every `width` and `height` CSS pixels from the page's origin.
     pub gradient: Option<crate::css::Linear>,
+    /// The first of its other layers, sized by the same tile.
+    pub(crate) backdrop: Option<u32>,
     pub width: f64,
     pub height: f64,
 }

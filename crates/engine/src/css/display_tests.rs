@@ -116,7 +116,8 @@ fn flow_uses_existing_cascade_and_visibility_rules() {
         assert_eq!(style(html, id).display, Display::Inline, "{id}");
     }
     assert_eq!(style(html, "b").display, Display::Block);
-    for id in ["c", "e", "f"] {
+    assert_eq!(style(html, "c").display, Display::Block);
+    for id in ["e", "f"] {
         assert_eq!(style(html, id).display, Display::None, "{id}");
     }
 }

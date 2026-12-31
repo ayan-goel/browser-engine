@@ -26,9 +26,8 @@ impl Property {
             let [Token::Number(n, "")] = values else {
                 return None;
             };
-            // Negative levels require a separate phase behind normal flow.
-            return (n.fract() == 0. && (0.0..=f64::from(i32::MAX)).contains(n))
-                .then_some(Self::Level(Choice::Value(*n as i32)));
+            // Saturate, since only the order of levels matters.
+            return (n.fract() == 0.).then_some(Self::Level(Choice::Value(*n as i32)));
         }
         // Unknown inset suffixes must fail even for a pending variable.
         // Treating one as the full shorthand would unset all four sides.
@@ -64,9 +63,9 @@ impl Property {
                 // Leave their last supported top intact when the winning
                 // relative offset depends on a percentage or calculation.
                 draft.top = match sides[0] {
-                    Choice::Value(Size::Length(Measure::Percent(_)) | Size::Calc { .. }) => {
-                        draft.top
-                    }
+                    Choice::Value(
+                        Size::Length(Measure::Percent(_)) | Size::Calc { .. } | Size::Compared(_),
+                    ) => draft.top,
                     Choice::Value(Size::Length(n)) => Choice::Value(n),
                     Choice::Inherit => Choice::Inherit,
                     _ => Choice::Initial,

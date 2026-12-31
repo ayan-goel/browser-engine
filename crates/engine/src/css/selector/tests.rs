@@ -22,7 +22,6 @@ fn attribute_specificity_counts_each_test_and_only_matching_arms() {
 fn invalid_first_or_last_arm_never_keeps_a_valid_prefix() {
     for bad in [
         "[data-k[attr]]",
-        "[data-k*=k]",
         "[data-k==k]",
         "[data-k][",
         "[data-k]?",
@@ -47,37 +46,63 @@ fn invalid_first_or_last_arm_never_keeps_a_valid_prefix() {
 }
 
 #[test]
-fn byte_and_arm_limits_reject_the_list_without_losing_the_next_rule() {
-    let verify = |selector: &str, valid| {
+fn siblings_states_and_parts_keep_the_rest_of_their_list() {
+    let color = |selector: &str| {
         let html = format!(
-            "<style>p,{selector}{{color:blue}}p{{height:9px}}</style>\
-            <div data-k><p id=x data-k>"
+            "<style>{selector}{{color:red}}</style><main lang=en-US><h2 class=a></h2><i></i>\
+            <p id=x class='card md:w-1/2'>t<b></b></p><p title=Foobar></p></main>"
         );
-        let result = style(&html, "x");
-        assert_eq!(result.color, if valid { 0x0000ffff } else { 0x000000ff });
-        assert_eq!(result.height(), Length::Px(9.));
+        style(&html, "x").color == 0xff0000ff
     };
-    for bytes in 511..=513 {
-        let body = "data-k/**é*/";
-        verify(
-            &format!("[{body}{}]", " ".repeat(bytes - body.len())),
-            bytes <= 512,
-        );
+    for hit in [
+        "h2 ~ p",
+        "i + p",
+        ".a + i + p",
+        ".a ~ p",
+        "main > .a ~ #x",
+        "p:hover, p",
+        "p::selection, p",
+        "p::-webkit-scrollbar, p",
+        "p:has(> b)",
+        "p:has(+ [title*=oba])",
+        "p:not(:has(i))",
+        "main:lang(en) p",
+        ".md\\:w-1\\/2",
+        "p:first-of-type",
+        "p:nth-last-child(2)",
+        "p:nth-last-of-type(2)",
+        ":is(h1, main) > p",
+        "p:not(.absent, #none)",
+        ":where(:root) p",
+        "p:not(:empty)",
+        "p:not(:hover):not(:focus-visible)",
+        "p:not(div p, h2 + p)",
+    ] {
+        assert!(color(hit), "{hit}");
     }
-    for count in 15..=17 {
-        verify(
-            &format!("[data-k] > {}", "[data-k]".repeat(count - 1)),
-            count <= 16,
-        );
+    for miss in [
+        "p:hover",
+        "h2 + p",
+        "p ~ p",
+        "p + i",
+        "p::before",
+        "p::-moz-selection, p",
+        "p::nonsense, p",
+        "p:nonsense, p",
+        "p:has(> i)",
+        "p:has(i, .absent)",
+        "p:has(~ i)",
+        ".md:w-1, p",
+        "p:last-of-type",
+        "p:empty",
+        "> p, p",
+        "p >, p",
+        "p:lang(e)",
+        "p:not(:is(p))",
+        "p::before p, p",
+    ] {
+        assert!(!color(miss), "{miss}");
     }
-    let full = "[data-k]".repeat(16);
-    verify(&format!("{full},{full}"), true);
-}
-
-#[test]
-fn bracket_tokens_remain_unsupported_in_custom_values() {
-    let html = "<p id=x style='--tone:blue;--tone:[href];color:var(--tone,red)'>";
-    assert_eq!(style(html, "x").color, 0x0000ffff);
 }
 
 #[test]

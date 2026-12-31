@@ -6,6 +6,49 @@ use crate::css::{
     token::{Token::*, tokenize, trim},
     variables,
 };
+use std::cell::RefCell;
+
+thread_local! {
+    /// Comparisons that box edges read during the current style pass. Every
+    /// slot of the cascade then holds a number instead of a whole list.
+    static KEPT: RefCell<Vec<Comparison>> = const { RefCell::new(Vec::new()) };
+}
+
+const MAX_KEPT: usize = 1 << 16;
+
+#[derive(Clone, Copy)]
+pub(in crate::css) struct Kept(u32);
+
+impl Kept {
+    pub fn parse(tokens: &[Token<'_>]) -> Option<Self> {
+        let (name, args) = match tokens {
+            [Function(name, args)] if args.len() <= crate::css::calc::MAX_BYTES => {
+                (name, tokenize(args))
+            }
+            [Expanded(name, args)] => (name, variables::tokens(args)?),
+            _ => return None,
+        };
+        let value = Comparison::parse(name, &args)?;
+        KEPT.with_borrow_mut(|kept| {
+            (kept.len() < MAX_KEPT).then(|| {
+                kept.push(value);
+                Self(kept.len() as u32 - 1)
+            })
+        })
+    }
+
+    pub fn resolve(self, em: f64, rem: f64) -> Length {
+        KEPT.with_borrow(|kept| {
+            kept.get(self.0 as usize)
+                .map_or(Length::Px(0.), |value| value.resolve(em, rem))
+        })
+    }
+}
+
+/// Drop what a finished pass kept.
+pub(in crate::css) fn release() {
+    KEPT.take();
+}
 
 pub(in crate::css) enum Comparison {
     Extreme {

@@ -41,6 +41,11 @@ impl Preflight {
             setup.trim |= style.white_space_trim() != crate::css::WhiteSpaceTrim::default();
             setup.plan |= style.positioned() || style.sticky() || style.relative();
             setup.generated |= style.generated().is_some();
+            // A width that follows the content has to be measured first.
+            if style.hug().is_some() {
+                setup.plan = true;
+                setup.document_probe = true;
+            }
             let display = style.display;
             // Both layout modes need item minima even for a definite container.
             let tracks = display.is_grid() || display.is_flex();
@@ -184,6 +189,7 @@ fn compose(
     if !layers.is_empty() || matches!(flow.scene.placement, crate::layout::Placement::Pending(_)) {
         position::place(&input, &tables, &mut sizes, &mut flow.scene, width, layers);
     }
+    stack::clear(&mut flow.scene);
     links::compact_links(&mut flow.scene);
     if let Some(canvas) = input.canvas.finish(width, flow.scene.height) {
         flow.scene.placement.set_canvas(canvas);

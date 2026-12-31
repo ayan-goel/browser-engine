@@ -86,16 +86,13 @@ fn cycles_include_unused_fallbacks_but_exclude_inherited_and_downstream_values()
 
 #[test]
 fn declarations_and_repeated_substitutions_have_separate_bounds() {
-    for n in [31, 32, 33] {
+    for n in [31, 33, 200] {
         let mut css = String::from("--v0:23;");
         for i in 1..n {
             css.push_str(&format!("--v{i}:var(--v{});", i - 1));
         }
         let page = format!("<p id=x style='{css}color:rgb(var(--v{}, 4) 0 0)'>", n - 1);
-        assert_eq!(
-            style(&page, "x").color,
-            if n <= 32 { 0x170000ff } else { 0x040000ff }
-        );
+        assert_eq!(style(&page, "x").color, 0x170000ff);
     }
     let mut css = String::from("--v0:1;");
     for i in 1..32 {
@@ -106,68 +103,32 @@ fn declarations_and_repeated_substitutions_have_separate_bounds() {
 }
 
 #[test]
-fn names_and_input_components_are_bounded_before_substitution() {
+fn names_and_components_are_bounded_before_and_after_substitution() {
     for size in [127, 128, 129] {
         let name = format!("--{}", "n".repeat(size - 2));
-        assert_eq!(
-            declarations(&format!("{name}:8")).len(),
-            usize::from(size <= 128)
-        );
-        assert_eq!(
-            declarations(&format!("color:var({name})")).len(),
-            usize::from(size <= 128)
-        );
-        let value = "1/**/".repeat(size);
-        assert_eq!(
-            declarations(&format!("--x:{value}")).len(),
-            usize::from(size <= 128)
-        );
+        for css in [format!("{name}:8"), format!("color:var({name})")] {
+            assert_eq!(declarations(&css).len(), usize::from(size <= 128));
+        }
     }
-    for bytes in [1023, 1024, 1025] {
-        let prefix = "var(--x,1) 2 3";
-        let value = format!("rgb({prefix}/*{}*/)", "x".repeat(bytes - prefix.len() - 4));
-        assert_eq!(
-            declarations(&format!("color:{value}")).len(),
-            usize::from(bytes <= 1024)
-        );
-        let long = "x".repeat(bytes);
-        assert_eq!(
-            declarations(&format!("--x:{long}")).len(),
-            usize::from(bytes <= 1024)
-        );
+    for size in [4095, 4096, 4097] {
+        let value = "1/**/".repeat(size);
+        let count = declarations(&format!("--x:{value}")).len();
+        assert_eq!(count, usize::from(size <= 4096));
+    }
+    for depth in [33, 34, 35] {
+        let groups = format!("{}1{}", "(".repeat(depth), ")".repeat(depth));
+        let count = declarations(&format!("--x:{groups}")).len();
+        assert_eq!(count, usize::from(depth <= 34));
     }
 }
 
 #[test]
-fn expanded_component_and_nesting_limits_include_inserted_tokens() {
-    for size in [127, 128, 129] {
-        // The RGB wrapper and three numbers consume four slots. Consecutive
-        // spaces split by comments stay distinct without changing the color.
-        let spaces = " /**/".repeat(size - 5);
-        let page = format!(
-            "<body style='color:blue'><p id=x style='--pair:1{spaces}2;
-            color:red;color:rgb(var(--pair) 3)'>"
-        );
-        assert_eq!(
-            style(&page, "x").color,
-            if size <= 128 { 0x010203ff } else { 0x0000ffff }
-        );
-    }
-    for depth in [33, 34, 35] {
-        let inner = format!("{}1{}", "sign(".repeat(depth - 2), ")".repeat(depth - 2));
-        let page = format!(
-            "<body style='color:blue'><p id=x style='--value:{inner};
-            color:red;color:rgb(calc(var(--value)) 2 3)'>"
-        );
-        assert_eq!(
-            style(&page, "x").color,
-            if depth <= 34 { 0x010203ff } else { 0x0000ffff }
-        );
-        let groups = format!("{}1{}", "(".repeat(depth), ")".repeat(depth));
-        assert_eq!(
-            declarations(&format!("--x:{groups}")).len(),
-            usize::from(depth <= 34)
-        );
+fn siblings_share_rules_but_never_each_others_inline_values() {
+    let page = "<style>i{--a:var(--n);--n:1;color:rgb(var(--a) 0 0)}</style>
+        <i id=a></i><i id=b></i><i id=c style='--n:2'></i><i id=d style='--n:3'></i>
+        <i id=e></i>";
+    for (id, red) in [("a", 1), ("b", 1), ("c", 2), ("d", 3), ("e", 1)] {
+        assert_eq!(style(page, id).color, red << 24 | 255, "{id}");
     }
 }
 

@@ -34,7 +34,6 @@ fn unsupported_alignment_is_rejected_as_a_unit() {
         "gap:auto",
         "gap:3",
         "row-gap:1px 2px",
-        "column-gap:calc(1px + 2px)",
         "justify-content:safe center",
         "justify-content:baseline",
         "justify-content:center center",
@@ -107,7 +106,6 @@ fn shorthand_sets_every_flexible_component() {
         "flex-basis:-1px",
         "flex-basis:1",
         "flex-basis:min-content",
-        "flex-basis:calc(1px + 2px)",
     ] {
         assert!(declarations(bad).is_empty(), "{bad}");
     }

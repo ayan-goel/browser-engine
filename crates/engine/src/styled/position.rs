@@ -49,7 +49,9 @@ pub(super) fn place<'a>(
                 Job::Point(point) => point.id,
                 Job::Header(index) => headers[*index].id,
             };
-            std::cmp::Reverse((input.styles[&id].stack_level(), order[&id]))
+            // A level below zero is laid out like level zero, after the boxes
+            // around it, and then moves beneath their content.
+            std::cmp::Reverse((input.styles[&id].stack_level().max(0), order[&id]))
         });
     };
     schedule(
@@ -60,6 +62,7 @@ pub(super) fn place<'a>(
     );
     let mut ranges = Vec::new();
     let mut sticky = Vec::new();
+    let mut strata = stack::Strata::new(input, order, scene);
     while let Some((job, parent)) = pending.pop() {
         let point = match job {
             Job::Point(point) => point,
@@ -69,7 +72,9 @@ pub(super) fn place<'a>(
                 layer.fade(own * group::around(input, layer.id));
                 let style = &input.styles[&layer.id];
                 let top = if style.sticky() { style.top() } else { None };
+                let first = scene.items.len();
                 layer.place(scene, top, &mut sticky);
+                strata.collect(scene, first);
                 schedule(std::mem::take(&mut layer.points), parent, &mut pending, &[]);
                 continue;
             }
@@ -114,7 +119,20 @@ pub(super) fn place<'a>(
         let inner = if let Some(table) = tables.get(point.id) {
             table.widths(basis.width).0
         } else {
+            let replaced = matches!(input.doc.get(point.id).map(|n| &n.kind),
+                Some(NodeKind::Element { name, .. }) if picture::replaced(name));
             let width = style.content_width(Some(basis.width)).unwrap_or_else(|| {
+                if replaced {
+                    // The picture alone knows, from its own size and the
+                    // height it is given here. Edges it touches do not
+                    // stretch it.
+                    let mut own = Block::viewport(basis.width);
+                    own.height = basis.height;
+                    let shown = format(own, false, None, sizes).scene;
+                    let ends = shown.items.iter().map(|i| i.bounds.x + i.bounds.width);
+                    let width = ends.fold(0., f64::max);
+                    return (width - edge.left() - edge.right() + edge.margin().right).max(0.);
+                }
                 if offsets.left.is_some() && offsets.right.is_some() {
                     room
                 } else {
@@ -132,11 +150,24 @@ pub(super) fn place<'a>(
         if offsets.left.is_some() && offsets.right.is_some() {
             block.x += containing::auto_space(room - inner, margins.left, margins.right);
         }
-        let x = block.x;
-        let mut child = format(block, false, Some(inner), sizes);
         let inset = edge.inset();
         let border = style.border_width;
         let margin = edge.margin();
+        // A move shifts the finished box, so nothing around it notices and
+        // everything placed inside it follows.
+        let transform = style.placed_transform();
+        block.x += transform.map_or(0., |t| t.x.shift(inner + inset.left + inset.right));
+        let x = block.x;
+        let mut child = format(block, false, Some(inner), sizes);
+        if let Some(transform) = transform.filter(|t| t.scales()) {
+            let rect = Rect {
+                x: x + margin.left,
+                y: margin.top,
+                width: inner + inset.left + inset.right,
+                height: child.block.y - margin.top,
+            };
+            transform::scale(&mut child.scene, rect, *transform);
+        }
         let y = if let Some(top) = offsets.top {
             let space = basis
                 .height
@@ -151,6 +182,8 @@ pub(super) fn place<'a>(
         } else {
             point.y
         };
+        let height = child.block.y - margin.top;
+        let y = y + transform.map_or(0., |t| t.y.shift(height));
         // Pending positions leave the scene before append. Give them
         // the same displacement as the visible runs and anchors.
         if let Placement::Pending(points) = &mut child.scene.placement {
@@ -178,6 +211,15 @@ pub(super) fn place<'a>(
             containing::clip(scene, first, height, clip);
         }
         group::wrap(&mut scene.items, first, group::around(input, point.id));
+        if !containing.fixed && first < scene.items.len() {
+            let moved = (&mut ranges, &mut sticky);
+            if style.stack_level() < 0 {
+                let at = beneath(&scene.items[..first], &basis);
+                strata.insert(scene, first, at, moved);
+            } else {
+                strata.settle(scene, first, point.id, moved);
+            }
+        }
         if containing.fixed {
             // Fixed descendants paint in the viewport even if all ordinary
             // content has scrolled away. They never extend the scroll range.
@@ -198,4 +240,27 @@ pub(super) fn place<'a>(
     } else if !ranges.is_empty() {
         scene.placement = crate::layout::Placement::Fixed(ranges);
     }
+}
+
+/// Where a layer below its surroundings goes: on top of the backgrounds of
+/// the boxes around it and under everything they hold.
+fn beneath(items: &[Item], basis: &Containing) -> usize {
+    let height = basis.height.unwrap_or(0.);
+    let covers = |item: &&Item| {
+        let (b, slack) = (item.bounds, 0.5);
+        matches!(
+            item.paint,
+            Paint::Fill { .. }
+                | Paint::Rounded { .. }
+                | Paint::Gradient(_)
+                | Paint::RoundedGradient { .. }
+                | Paint::Backdrop { .. }
+                | Paint::Rim { .. }
+        ) && b.x <= basis.x + slack
+            && b.y <= basis.y + slack
+            && b.x + b.width >= basis.x + basis.width - slack
+            && b.y + b.height >= basis.y + height - slack
+    };
+    let last = items.iter().rposition(|item| covers(&item));
+    last.map_or(0, |at| at + 1)
 }

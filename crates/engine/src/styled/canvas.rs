@@ -38,18 +38,18 @@ impl Source {
         let Some((id, style)) = [Some(first), body().and_then(visible)]
             .into_iter()
             .flatten()
-            .find(|(_, style)| style.background & 255 != 0 || style.gradient().is_some())
+            .find(|(_, style)| style.background & 255 != 0 || style.pictured())
         else {
             return none;
         };
         // Its own box must not paint the same layer again. One plain opaque
         // color looks the same either way, so ordinary pages copy no style.
-        let twice =
-            style.background & 255 != 255 || style.gradient().is_some() || style.has_radius();
+        let twice = style.background & 255 != 255 || style.pictured() || style.has_radius();
         Self {
             canvas: Some(Canvas {
                 color: style.background,
                 gradient: style.gradient(),
+                backdrop: style.backdrop().and_then(|stack| stack.at),
                 left: 0.,
                 width: 0.,
                 height: 0.,

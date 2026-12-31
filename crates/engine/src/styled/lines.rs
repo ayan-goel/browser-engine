@@ -1,6 +1,7 @@
 mod blocks;
 pub(super) use blocks::Continuation;
 mod content;
+mod cut;
 mod emergency;
 mod fit;
 mod indent;
@@ -51,6 +52,8 @@ pub(super) struct Lines<'a> {
     // The next line is its container's first and may take an indentation.
     indents: bool,
     after_image: bool,
+    /// Lines of the current block so far, for a limit on them.
+    count: u16,
     boundary_wraps: Option<bool>,
     content_count: usize,
     width: f64,
@@ -157,6 +160,9 @@ impl<'a> Lines<'a> {
             } else {
                 self.width
             };
+            let cut = self.block_style.map_or((false, None), Computed::cut);
+            let mark = cut::Mark::new(flow);
+            let first = mark.first();
             fragments::emit(
                 flow,
                 &mut self.line,
@@ -166,6 +172,28 @@ impl<'a> Lines<'a> {
                 font,
                 Alignment { align, width },
             );
+            self.count = self.count.saturating_add(1);
+            if let Some(limit) = cut.1
+                && self.count > limit
+            {
+                // Lay the line out before taking it back, because inline
+                // boxes that open or close on it still have to.
+                mark.undo(flow);
+                if self.count == limit + 1 {
+                    let row = |item: &Item| item.bounds.y;
+                    let last = flow.scene.items.iter().rev();
+                    let mut texts = last.filter(|i| matches!(i.paint, Paint::Text { .. }));
+                    if let Some(bottom) = texts.next().map(row) {
+                        let same = |item: &Item| (row(item) - bottom).abs() < 1.;
+                        let items = &flow.scene.items;
+                        let back = items.iter().rev().take_while(|item| same(item)).count();
+                        let (from, right) = (items.len() - back, flow.block.x + flow.block.width);
+                        cut::shorten(flow, from, right, true);
+                    }
+                }
+            } else if cut.0 && self.width > flow.block.width {
+                cut::shorten(flow, first, flow.block.x + flow.block.width, false);
+            }
             self.width = 0.;
             self.line_hang = 0;
             self.indents = false;

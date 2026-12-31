@@ -26,8 +26,8 @@ fn legacy_and_invalid_viewports_ignore_media_but_preserve_ordinary_rules() {
 #[test]
 fn only_eligible_sheets_can_require_a_new_style_pass() {
     let source = "<style type=text/plain>@media all{a{color:red}}</style>
-        <style media='(min-width:0)'>@media all{a{color:red}}</style>
-        <link rel=stylesheet media='screen and (width:320px)' href=unused>
+        <style media='(min-width:9000px)'>@media all{a{color:red}}</style>
+        <link rel=stylesheet media='screen and (width:321px)' href=unused>
         <link rel=stylesheet disabled href=unused>
         <link rel=stylesheet integrity=invalid href=unused>
         <link rel='stylesheet alternate' href=unused>
@@ -87,8 +87,7 @@ fn invalid_headers_do_not_activate_rules_or_swallow_balanced_siblings() {
         "@ media all",
         "@/**/media all",
         "@mediax all",
-        "@media",
-        "@supports (width:320px)",
+        "@supports (width:red)",
         "@media screen and(width:320px)",
         "@media all (width:320px)",
         "@media (width:320px) junk",
@@ -114,8 +113,8 @@ fn inner_rules_need_both_matches_and_compete_at_their_original_position() {
             @media (min-width:600px){a{width:64px;height:64px;color:red}}
             a{color:blue}
         }
-        @supports (display:grid){@media all{a{width:99px}}}
-        a{ @media all {width:88px} background:currentcolor }
+        @supports (display:none of it){@media all{a{width:99px}}}
+        a{ @media print {width:88px} background:currentcolor }
         </style><a id=download>";
     let doc = parse([html.as_bytes()], None).unwrap();
     let id = *elements(&doc).last().unwrap();

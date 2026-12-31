@@ -29,6 +29,7 @@ pub enum MediaType {
     Jpeg,
     /// Only a public image reply. The controlled path never admits one.
     Svg,
+    Webp,
 }
 
 impl MediaType {
@@ -36,7 +37,7 @@ impl MediaType {
         match self {
             Self::Html => None,
             Self::Css => Some(Subresource::Style),
-            Self::Png | Self::Gif | Self::Jpeg | Self::Svg => Some(Subresource::Image),
+            Self::Png | Self::Gif | Self::Jpeg | Self::Svg | Self::Webp => Some(Subresource::Image),
         }
     }
 }

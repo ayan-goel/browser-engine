@@ -43,7 +43,6 @@ fn invalid_values_drop_only_their_own_declaration() {
         "break-word()",
         "1",
         "\"normal\"",
-        "var(--w)",
     ] {
         let css = format!("word-wrap:{bad}!important");
         assert!(declarations(&css).is_empty());

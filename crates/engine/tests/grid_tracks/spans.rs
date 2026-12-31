@@ -118,7 +118,7 @@ pub(super) const CASES: &[Case] = &[
     },
     Case {
         name: "rejected-list-keeps-earlier",
-        container: "grid-template-columns:40px;grid-template-columns:[a] 10px",
+        container: "grid-template-columns:40px;grid-template-columns:[a 10px",
         size: [100., 20.],
         items: &[
             ("", "A", [0., 0., 40., 10.]),

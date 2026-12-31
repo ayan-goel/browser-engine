@@ -130,7 +130,7 @@ impl Painter {
         }
         let mut frame = Frame::new(view, top)?;
         if let Some(canvas) = scene.canvas() {
-            frame.canvas(canvas, &mut cancelled)?;
+            frame.canvas(canvas, images, &mut cancelled)?;
         }
         let mut groups = Groups::default();
         let mut next = 0;
@@ -163,6 +163,7 @@ impl Painter {
             let focused = || item.link.is_some() && item.link == view.focus;
             match item.paint {
                 Paint::Group { .. } | Paint::GroupEnd => unreachable!("handled above"),
+                Paint::Stratum { .. } => {}
                 Paint::Text { run, underline, .. }
                 | Paint::StretchedText { run, underline, .. } => {
                     let run = scene.runs.get(run).ok_or(PaintError::MissingRun)?;
@@ -191,6 +192,11 @@ impl Painter {
                 }
                 Paint::Shadow { curve, shadow } => {
                     frame.shadow(clip, bounds, (curve, shadow), &mut cancelled)?;
+                }
+                Paint::Backdrop { first, .. } => {
+                    if let Some(visible) = visible_box(clip, bounds) {
+                        frame.backdrops(visible, bounds, item.paint, first, images)?;
+                    }
                 }
                 Paint::Gradient(line) => {
                     if let Some(visible) = visible_box(clip, bounds) {

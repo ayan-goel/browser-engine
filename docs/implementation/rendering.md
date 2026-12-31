@@ -38,7 +38,7 @@ when a CSS viewport width is supplied. See [ADR 201](../decisions/201-media-widt
 share the [compound matcher](../../crates/engine/src/css/selector.rs).
 When needed, the cascade indexes an arm by a required subject attribute
 and checks actual values against the DOM after candidate selection.
-[Child predicates](../../crates/engine/src/css/selector/child.rs) read
+[Child predicates](../../crates/engine/src/css/selector/nth.rs) read
 an optional stack of sibling ordinals and totals. The style traversal
 updates it once per element. Ancestor matching reads that same stack
 at the depth of the candidate.

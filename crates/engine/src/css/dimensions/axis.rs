@@ -3,23 +3,47 @@
 use super::compare::Comparison;
 use super::*;
 use crate::css::{calc::MAX_BYTES, token::tokenize, variables};
-use std::rc::Rc;
+use std::sync::Arc;
+
+/// How a box follows its content.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Hug {
+    Fit,
+    Narrowest,
+    Widest,
+}
 
 // A full sum in each axis would exceed the per-element cascade budget.
 // Share immutable sums across matching elements until their fonts resolve.
 #[derive(Clone)]
 pub(in crate::css) enum Axis {
     Auto,
+    /// As wide as the content asks for.
+    Content(Hug),
     Length(Measure),
-    FixedSum(Rc<Sum>),
-    RelativeSum(Rc<Sum>),
-    Compared(Rc<Comparison>),
+    FixedSum(Arc<Sum>),
+    RelativeSum(Arc<Sum>),
+    Compared(Arc<Comparison>),
 }
 
 impl Axis {
     pub(super) fn parse(tokens: &[Token<'_>]) -> Option<Self> {
         match tokens {
             [Name(s)] if s.eq_ignore_ascii_case("auto") => Some(Self::Auto),
+            [Name(s)] => match s.to_ascii_lowercase().as_str() {
+                "fit-content" | "-moz-fit-content" | "-webkit-fit-content" => {
+                    Some(Self::Content(Hug::Fit))
+                }
+                "max-content" | "-moz-max-content" | "-webkit-max-content" => {
+                    Some(Self::Content(Hug::Widest))
+                }
+                "min-content" | "-moz-min-content" | "-webkit-min-content" => {
+                    Some(Self::Content(Hug::Narrowest))
+                }
+                // Both fill what is there, as an automatic width does.
+                "stretch" | "-webkit-fill-available" | "-moz-available" => Some(Self::Auto),
+                _ => None,
+            },
             _ => Self::numeric(tokens),
         }
     }
@@ -50,9 +74,9 @@ impl Axis {
 
     fn function(name: &str, tokens: &[Token<'_>]) -> Option<Self> {
         if !name.eq_ignore_ascii_case("calc") {
-            return Some(Self::Compared(Rc::new(Comparison::parse(name, tokens)?)));
+            return Some(Self::Compared(Arc::new(Comparison::parse(name, tokens)?)));
         }
-        let sum = Rc::new(Sum::from_tokens(tokens)?);
+        let sum = Arc::new(Sum::from_tokens(tokens)?);
         Some(
             if tokens.iter().any(|t| matches!(t, Token::Number(_, "%"))) {
                 Self::RelativeSum(sum)
@@ -64,7 +88,7 @@ impl Axis {
 
     pub(in crate::css) fn resolve(self, em: f64, rem: f64) -> Length {
         match self {
-            Self::Auto => Length::Auto,
+            Self::Auto | Self::Content(_) => Length::Auto,
             Self::Length(m) => length(m, em, rem),
             Self::Compared(value) => value.resolve(em, rem),
             Self::FixedSum(sum) => sum.resolve(em, rem, true),

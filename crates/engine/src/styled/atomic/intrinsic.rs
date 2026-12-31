@@ -1,4 +1,5 @@
 use super::*;
+use crate::css::Hug;
 
 #[derive(Clone, Copy, Default)]
 pub(in crate::styled) struct Widths {
@@ -17,7 +18,17 @@ impl Widths {
                 minimum: px,
                 preferred: px,
             },
-            _ => self,
+            _ => match edge.style.hug() {
+                Some(Hug::Narrowest) => Self {
+                    preferred: self.minimum,
+                    ..self
+                },
+                Some(Hug::Widest) => Self {
+                    minimum: self.preferred,
+                    ..self
+                },
+                _ => self,
+            },
         };
         let limits = edge.style.width_range(None);
         Self {
@@ -73,6 +84,24 @@ pub(in crate::styled) struct Sizes {
 }
 
 impl Sizes {
+    /// The content width of a block that asks to follow its content. A table
+    /// measures its cells on its own, so nothing is known inside those.
+    pub fn hug(&self, id: NodeId, hug: Hug, style: &Computed, block: &Block) -> Option<f64> {
+        let widths = self.boxes.get(&id)?;
+        let edge = InlineBox {
+            style,
+            link: None,
+            anchor: None,
+            basis: block.width,
+        };
+        let width = match hug {
+            Hug::Fit => widths.fit(block.width - edge.left() - edge.right()),
+            Hug::Narrowest => widths.minimum,
+            Hug::Widest => widths.preferred,
+        };
+        Some(style.width_range(Some(block.width)).fit(width))
+    }
+
     /// What a replaced element shows, or nothing for a missing picture.
     pub fn graphic(
         &mut self,
@@ -90,13 +119,18 @@ impl Sizes {
             "iframe" => Natural::FRAME,
             _ => {
                 return self
-                    .picture(id, input.picture, sizing)
+                    .picture(id, input.picture)
                     .filter(|p| p.width > 0 && p.height > 0)
                     .map(|p| Graphic::decoded(p, bare));
             }
         };
+        // Sizes come from attributes, so only the final pass has to ask for
+        // the drawing itself. A caller without one leaves its place empty.
+        let drawn = (name == "svg" && !sizing)
+            .then(|| self.picture(id, input.picture))
+            .flatten();
         Some(Graphic {
-            shown: picture::Shown::Blank(id),
+            shown: drawn.map_or(picture::Shown::Blank(id), picture::Shown::Picture),
             natural,
             bare,
         })
@@ -106,15 +140,10 @@ impl Sizes {
         &mut self,
         id: NodeId,
         lookup: &dyn Fn(NodeId) -> Option<Picture>,
-        sizing: bool,
     ) -> Option<Picture> {
         // The resource callback can reflect image arrival. Resolve once per
-        // layout so both passes see the same intrinsic size and image index.
-        if sizing {
-            *self.pictures.entry(id).or_insert_with(|| lookup(id))
-        } else {
-            self.pictures.remove(&id).unwrap_or_else(|| lookup(id))
-        }
+        // layout so all passes see the same intrinsic size and image index.
+        *self.pictures.entry(id).or_insert_with(|| lookup(id))
     }
 }
 

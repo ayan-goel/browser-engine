@@ -19,8 +19,7 @@ fn legacy_colors_follow_the_html_digits() {
         ("0é", Some(0x000000ff)),
         ("", None),
         ("transparent", None),
-        // The engine lacks this name, so no color is better than a wrong one.
-        ("lightblue", None),
+        ("lightblue", Some(0xadd8e6ff)),
         ("currentcolor", None),
     ] {
         assert_eq!(legacy(text), expected, "{text:?}");

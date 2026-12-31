@@ -102,10 +102,12 @@ fn tiny_images_cannot_exhaust_document_slots() {
     // Seed real entries to isolate the count limit from the pixel budget
     // without repeating the same decode one hundred thousand times.
     let mut images = Images::default();
-    images.entries.resize_with(99_998, || super::Image {
-        width: 1,
-        height: 1,
-        rgba: vec![0; 4],
+    images.entries.resize_with(99_998, || {
+        super::Entry::Bitmap(super::Image {
+            width: 1,
+            height: 1,
+            rgba: vec![0; 4],
+        })
     });
     images.live_bytes = images.entries.len() * 4;
     assert_eq!(images.decode(PNG), Ok(99_998));

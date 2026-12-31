@@ -106,14 +106,14 @@ fn directional_and_cascade_matrix() {
             false,
             green,
         ),
-        ("linear-gradient(45deg,red,blue)", false, green),
+        ("linear-gradient(45px,red,blue)", false, green),
         ("linear-gradient(to diagonal,red,blue)", false, green),
-        ("linear-gradient(red,blue,black)", false, green),
+        ("linear-gradient(red,,black)", false, green),
         ("linear-gradient(black)", false, green),
-        ("linear-gradient(red 12%,blue)", false, green),
-        ("linear-gradient(red,blue 80%)", false, green),
-        ("linear-gradient(red,blue),url(ignored)", false, green),
-        ("url(ignored)", false, green),
+        ("linear-gradient(red 12% 3% 4deg,blue)", false, green),
+        ("linear-gradient(red,80% blue 80%)", false, green),
+        ("linear-gradient(red,blue),nothing", false, green),
+        ("url(ignored) url(twice)", false, green),
     ];
     let mut failed = Vec::new();
     let mut seen = std::collections::HashSet::new();

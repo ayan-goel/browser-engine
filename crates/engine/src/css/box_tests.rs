@@ -88,7 +88,7 @@ fn explicit_inherit_copies_resolved_edges_and_unset_clears_ua() {
 fn borders_resolve_width_style_and_color_independently() {
     let page = "<style>div{border:solid .5em #123;border-width:1px 2px 3px;
         border-left-width:.25em; border-top-style:none; border-width:2px 10%;
-        border:dotted red; border-color:currentColor; color:blue}
+        border:wavy red; border-color:currentColor; color:blue}
         </style><div id=x><span id=y style='border:inherit'></span></div>";
     let x = style(page, "x");
     assert_eq!(

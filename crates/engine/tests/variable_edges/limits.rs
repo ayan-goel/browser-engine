@@ -2,10 +2,9 @@ use super::{link, render};
 use engine::css::{Edges, Length::Px};
 
 #[test]
-fn substituted_sums_keep_the_operator_and_term_limits() {
+fn substituted_sums_keep_their_operators_and_every_term() {
     for count in [31, 32, 33] {
-        // Splitting across definitions keeps each input legal. At 33 terms
-        // the expanded sum crosses the component ceiling as well.
+        // Splitting across definitions keeps each input legal.
         let half = |n: usize| vec!["1px"; n].join(" + ");
         let source = format!(
             "--a:{};--b:{};padding:calc(var(--a) + var(--b))",
@@ -13,16 +12,13 @@ fn substituted_sums_keep_the_operator_and_term_limits() {
             half(count - 16)
         );
         let (doc, styles) = render(&source);
-        assert_eq!(
-            link(&doc, &styles).padding(),
-            Edges::all(Px(if count <= 32 { count as f64 } else { 0. }))
-        );
+        assert_eq!(link(&doc, &styles).padding(), Edges::all(Px(count as f64)));
     }
     for expr in [
         "var(--space)+ 1px",
         "var(--space) +1px",
         "var(--space)px",
-        "var(--space) * 2",
+        "var(--space) * 2px",
     ] {
         let (doc, styles) = render(&format!("padding:calc({expr})"));
         assert_eq!(link(&doc, &styles).padding(), Edges::all(Px(0.)));
@@ -49,17 +45,13 @@ fn computed_failure_cannot_claim_unrecognized_sides() {
 }
 
 #[test]
-fn expansion_budget_counts_repeated_spaces_before_shorthand_splitting() {
+fn repeated_spaces_from_an_expansion_do_not_split_the_shorthand() {
     for total in [127, 128, 129] {
-        // Keep the definition below the limit. Two leading tokens in
-        // the consumer cross the boundary only in the third observation.
+        // Each comment leaves a space of its own behind. None of them is
+        // another value of the shorthand.
         let gaps = " /**/".repeat(total - 4);
         let (doc, styles) = render(&format!("--pair:2px{gaps}3px;padding:1px var(--pair)"));
-        let expected = if total <= 128 {
-            [1., 2., 3., 2.]
-        } else {
-            [0.; 4]
-        };
+        let expected = [1., 2., 3., 2.];
         assert_eq!(link(&doc, &styles).padding(), expected.map(Px).into());
     }
 }

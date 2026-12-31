@@ -53,7 +53,12 @@ impl<'a> Suspended<'a> {
             0.
         } else {
             width.unwrap_or_else(|| {
-                let content = sizes.boxes[&id].fit(available);
+                let widths = sizes.boxes[&id];
+                let content = match style.hug() {
+                    Some(crate::css::Hug::Narrowest) => widths.minimum,
+                    Some(crate::css::Hug::Widest) => widths.preferred,
+                    _ => widths.fit(available),
+                };
                 style.width_range(Some(flow.block.width)).fit(content)
             })
         };
@@ -177,7 +182,9 @@ impl<'a> Suspended<'a> {
             );
             scene.height = rect.y + rect.height;
             child.scene.height = child.scene.height.max(child.block.y);
+            let first = scene.items.len();
             placement::append(&mut scene, child.scene, edge.left(), margin.top + inset.top);
+            boxes::confine(&mut scene, first, rect, edge.style);
             group::close(&mut scene, 0, edge.style);
             if side != Float::None {
                 let place = (side, edge.style.clears());

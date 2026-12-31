@@ -83,7 +83,7 @@ fn selectors_keep_their_cascade_and_reject_other_pseudo_elements() {
         ("p:::before", false),
         ("p: :before", false),
         (":not(p::before)", false),
-        ("p::before,p::marker", false),
+        ("p::before,p::nothing", false),
         ("p::first-line", false),
     ] {
         // The first rule has the weight of one element and a pseudo-element.

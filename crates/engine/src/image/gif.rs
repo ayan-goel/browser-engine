@@ -16,6 +16,8 @@ use DecodeError::{Limit, Malformed};
 
 type Result<T> = std::result::Result<T, DecodeError>;
 
+pub(super) const SIGNATURES: [&[u8]; 2] = [b"GIF87a", b"GIF89a"];
+
 #[cfg(test)]
 fn decode(bytes: &[u8], remaining: usize) -> Result<Image> {
     decode_with(bytes, remaining, |_, _| Ok(()))

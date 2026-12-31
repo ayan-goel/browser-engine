@@ -21,6 +21,8 @@ pub(super) enum Property {
     Hidden(Choice<bool>),
     Opacity(Choice<f64>),
     Shadow(Choice<shadow::List>),
+    Ellipsis(Choice<bool>),
+    Clamp(Choice<Option<u16>>),
 }
 
 #[derive(Default)]
@@ -32,6 +34,8 @@ pub(super) struct Draft {
     hidden: Option<Choice<bool>>,
     opacity: Choice<f64>,
     shadow: Choice<shadow::List>,
+    ellipsis: Choice<bool>,
+    clamp: Choice<Option<u16>>,
     pub decoration: decoration::Draft,
     /// The length of a `vertical-align` without a keyword.
     pub raise: Choice<Measure>,
@@ -55,6 +59,18 @@ impl Property {
                 Some(value.clamp(0., 1.))
             })?),
             "box-shadow" => Self::Shadow(shadow::parse(tokens)?),
+            "text-overflow" => Self::Ellipsis(Choice::parse(tokens, false, |v| match v {
+                [Name(s)] if s.eq_ignore_ascii_case("clip") => Some(false),
+                // A mark of the page's own means the same.
+                [Name(s)] => s.eq_ignore_ascii_case("ellipsis").then_some(true),
+                [Token::Quoted(_)] => Some(true),
+                _ => None,
+            })?),
+            "line-clamp" => Self::Clamp(Choice::parse(tokens, false, |v| match v {
+                [Name(s)] => s.eq_ignore_ascii_case("none").then_some(None),
+                [Number(n, "")] if *n >= 1. && n.fract() == 0. => Some(Some(n.min(9999.) as u16)),
+                _ => None,
+            })?),
             // Collapse removes table tracks, which this subset cannot do.
             "visibility" => Self::Hidden(Choice::parse(tokens, true, |v| match v {
                 [Name(s)] if s.eq_ignore_ascii_case("hidden") => Some(true),
@@ -79,11 +95,27 @@ impl Property {
             Self::Hidden(value) => draft.hidden = Some(*value),
             Self::Opacity(value) => draft.opacity = *value,
             Self::Shadow(value) => draft.shadow = value.clone(),
+            Self::Ellipsis(value) => draft.ellipsis = *value,
+            Self::Clamp(value) => draft.clamp = *value,
         }
     }
 }
 
 impl Draft {
+    /// The same declarations for a part of a drawing.
+    pub fn drawn(&self, out: &mut String) {
+        if let Some(Choice::Value(hidden)) = self.hidden {
+            *out += if hidden {
+                "visibility:hidden;"
+            } else {
+                "visibility:visible;"
+            };
+        }
+        if let Choice::Value(opacity) = self.opacity {
+            *out += &format!("opacity:{opacity};");
+        }
+    }
+
     pub fn resolve(self, output: &Computed, parent: &Computed, rem: f64) -> Option<Box<Extra>> {
         let extra = Extra {
             aspect: self.aspect.map_or(Aspect::Hint, |choice| {
@@ -97,6 +129,8 @@ impl Draft {
                 Choice::Value(Some(layers)) => shadow::resolve(&layers, output, rem),
                 _ => Box::default(),
             },
+            ellipsis: self.ellipsis.resolve(false, parent.cut().0, |v| v),
+            clamp: self.clamp.resolve(None, parent.cut().1, |v| v),
             generated: None,
             raise: inline_shift::raise(self.raise, parent, output, rem),
         };
@@ -119,6 +153,8 @@ pub(crate) struct Extra {
     clear: Sides,
     opacity: f64,
     shadows: Box<[Shadow]>,
+    ellipsis: bool,
+    clamp: Option<u16>,
     generated: Option<Generated>,
     // Kept only for an explicit inherit.
     raise: Length,
@@ -132,6 +168,8 @@ impl Default for Extra {
             clear: Sides::NONE,
             opacity: 1.,
             shadows: Box::default(),
+            ellipsis: false,
+            clamp: None,
             generated: None,
             raise: Length::Px(0.),
         }
@@ -165,9 +203,22 @@ impl Computed {
         self.extra().map_or(1., |e| e.opacity)
     }
 
+    /// How a block shortens its lines: with an ellipsis where one is too
+    /// wide, and after so many of them. Both need a box that clips.
+    pub(crate) fn cut(&self) -> (bool, Option<u16>) {
+        let clips = self.overflow() != super::Overflow::Visible;
+        let extra = self.extra().filter(|_| clips);
+        extra.map_or((false, None), |e| (e.ellipsis, e.clamp))
+    }
+
     /// Outer shadows in source order. The first one paints on top.
     pub fn shadows(&self) -> &[Shadow] {
         self.extra().map_or(&[], |e| &e.shadows)
+    }
+
+    /// The element that a generated box belongs to.
+    pub fn owner(&self) -> Option<crate::html::NodeId> {
+        self.generated().map(|source| source.owner)
     }
 
     pub(crate) fn generated(&self) -> Option<&Generated> {

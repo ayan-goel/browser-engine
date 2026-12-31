@@ -72,7 +72,7 @@ enum BrokerLimits {
             // Only the document may add the broker's site search permission.
             return media == 1 && (blocks & ~0x43) == 0 && body <= document
         case 1: return media == 2 && blocks == 0 && body <= sheet
-        case 2: return (3...6).contains(media) && blocks == 0 && body <= packet
+        case 2: return (3...7).contains(media) && blocks == 0 && body <= packet
         default: return false
         }
     }

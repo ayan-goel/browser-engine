@@ -1,15 +1,15 @@
-//! Bounded custom property computation for solid colors and box values.
+//! Custom properties. Each element that declares some adds one layer over
+//! its parent's, so a theme on the root is stored once for the whole page.
 mod syntax;
 
-use super::{declaration::Choice, token::Token};
+use super::{declaration::Choice, selector::tree::Map, token::Token};
 use std::rc::Rc;
 pub(super) use syntax::{Component, Template, tokens};
 
-// One bit per local winner bounds transitive closure. The depth limit fits
-// an RGB function, a calculation and its existing 32 nested math groups.
-const MAX_NAMES: usize = u32::BITS as usize;
+// One substitution may copy this much and nest this deep. References inside
+// references multiply, so the count covers everything a value expands to.
 const MAX_DEPTH: usize = 34;
-const MAX_COMPONENTS: usize = 128;
+const MAX_COMPONENTS: usize = 4096;
 
 pub(super) struct Custom<'a> {
     key: Rc<str>,
@@ -34,63 +34,108 @@ impl<'a> Custom<'a> {
     }
 }
 
-type Values<'a> = Vec<(Rc<str>, Rc<Vec<Component<'a>>>)>;
+/// None marks a value that became invalid, which still hides the inherited
+/// one of the same name.
+type Values<'a> = Map<Rc<str>, Option<Vec<Component<'a>>>>;
 
-// Share the parent's already substituted values. Ordinary documents never
-// allocate a map, and no property storage escapes the ancestry stack.
+struct Layer<'a> {
+    values: Values<'a>,
+    parent: Environment<'a>,
+}
+
+/// Recent layers with the parent and the declarations each came from.
+/// Siblings usually match the same rules and then share one result.
+#[derive(Default)]
+pub(super) struct Recent<'a> {
+    entries: Vec<(Environment<'a>, Vec<*const Custom<'a>>, Environment<'a>)>,
+    next: usize,
+}
+
+const RECENT: usize = 8;
+
 #[derive(Clone, Default)]
-pub(super) struct Environment<'a>(Option<Rc<Values<'a>>>);
+pub(super) struct Environment<'a>(Option<Rc<Layer<'a>>>);
 
 impl<'a> Environment<'a> {
-    fn get(&self, key: &str) -> Option<&[Component<'a>]> {
-        self.0
-            .as_ref()?
-            .iter()
-            .find_map(|(name, value)| (name.as_ref() == key).then_some(value.as_slice()))
+    fn is(&self, other: &Self) -> bool {
+        match (&self.0, &other.0) {
+            (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+            (a, b) => a.is_none() && b.is_none(),
+        }
     }
 
-    pub(super) fn cascade<'s>(&self, declarations: impl Iterator<Item = &'s Custom<'a>>) -> Self
+    fn get(&self, key: &str) -> Option<&[Component<'a>]> {
+        let mut layer = self.0.as_deref();
+        while let Some(own) = layer {
+            if let Some(value) = own.values.get(key) {
+                return value.as_deref();
+            }
+            layer = own.parent.0.as_deref();
+        }
+        None
+    }
+
+    /// Pass `recent` only if every declaration belongs to a sheet's rule.
+    pub(super) fn cascade<'s>(
+        &self,
+        declarations: impl Iterator<Item = &'s Custom<'a>>,
+        recent: Option<&mut Recent<'a>>,
+    ) -> Self
     where
         'a: 's,
     {
         let mut winners: Vec<&Custom<'a>> = Vec::new();
-        let mut names = self.0.as_ref().map_or(0, |values| values.len());
+        let mut places: Map<&str, usize> = Map::default();
         for declaration in declarations {
-            if let Some(slot) = winners.iter_mut().find(|d| d.key == declaration.key) {
-                *slot = declaration;
-                continue;
-            }
-            if self.get(&declaration.key).is_none() {
-                if names == MAX_NAMES {
-                    continue;
+            match places.get(&*declaration.key) {
+                Some(&at) => winners[at] = declaration,
+                None => {
+                    places.insert(&declaration.key, winners.len());
+                    winners.push(declaration);
                 }
-                names += 1;
             }
-            winners.push(declaration);
         }
+        // Only an explicit inheritance keeps the parent's value.
+        winners.retain(|winner| !matches!(winner.value, Choice::Inherit));
         if winners.is_empty() {
             return self.clone();
         }
-
-        let mut result = self.clone();
-        // A local invalid value must shadow an inherited value. Only explicit
-        // inheritance and unset retain the parent's computed tokens.
-        let map = Rc::make_mut(result.0.get_or_insert_with(Rc::default));
-        for winner in &winners {
-            if !matches!(winner.value, Choice::Inherit) {
-                map.retain(|(name, _)| *name != winner.key);
+        // INVARIANT: Rules outlive the whole style pass, so equal addresses
+        // name the same declaration. Inline ones do not. Their memory can
+        // return with other text, so they never take part.
+        let source: Vec<_> = winners.iter().map(|w| std::ptr::from_ref(*w)).collect();
+        if let Some(recent) = &recent {
+            let same = |entry: &&(Self, Vec<_>, Self)| entry.0.is(self) && entry.1 == source;
+            if let Some((.., layer)) = recent.entries.iter().find(same) {
+                return layer.clone();
             }
         }
-        for index in dependency_order(&winners) {
-            let winner = winners[index];
-            if let Choice::Value(template) = &winner.value
-                && let Some(parts) = result.expand(template)
-            {
-                Rc::make_mut(result.0.get_or_insert_with(Rc::default))
-                    .push((winner.key.clone(), Rc::new(parts)));
+        let mut work = Work {
+            winners: &winners,
+            places: winners
+                .iter()
+                .enumerate()
+                .map(|(at, winner)| (&*winner.key, at))
+                .collect(),
+            state: vec![State::New; winners.len()],
+            result: Environment(Some(Rc::new(Layer {
+                values: Map::default(),
+                parent: self.clone(),
+            }))),
+        };
+        for at in 0..winners.len() {
+            work.settle(at, 0);
+        }
+        if let Some(recent) = recent {
+            let entry = (self.clone(), source, work.result.clone());
+            if recent.entries.len() < RECENT {
+                recent.entries.push(entry);
+            } else {
+                recent.entries[recent.next] = entry;
+                recent.next = (recent.next + 1) % RECENT;
             }
         }
-        result
+        work.result
     }
 
     pub(super) fn expand(&self, template: &Template<'a>) -> Option<Vec<Component<'a>>> {
@@ -115,7 +160,7 @@ impl<'a> Environment<'a> {
         for part in parts {
             if let Component::Reference(key, fallback) = part {
                 let source = self.get(key).or(fallback.as_deref())?;
-                self.append(source, output, depth, remaining)?;
+                self.append(source, output, depth + 1, remaining)?;
                 continue;
             }
             *remaining = remaining.checked_sub(1)?;
@@ -133,30 +178,53 @@ impl<'a> Environment<'a> {
     }
 }
 
-fn dependency_order(winners: &[&Custom<'_>]) -> Vec<usize> {
-    let mut edges = [0u32; MAX_NAMES];
-    for (i, winner) in winners.iter().enumerate() {
+#[derive(Clone, Copy, PartialEq)]
+enum State {
+    New,
+    Open(usize),
+    Done,
+}
+
+/// Substitute one element's own declarations, each after those it names.
+struct Work<'a, 's> {
+    winners: &'s [&'s Custom<'a>],
+    places: Map<&'s str, usize>,
+    state: Vec<State>,
+    result: Environment<'a>,
+}
+
+impl<'a> Work<'a, '_> {
+    /// Returns the outermost level of a cycle that this value belongs to.
+    /// Every member of a cycle is invalid. A value that only refers to one
+    /// from outside may still recover through its own fallback.
+    fn settle(&mut self, at: usize, level: usize) -> usize {
+        match self.state[at] {
+            State::Done => return usize::MAX,
+            State::Open(outer) => return outer,
+            State::New => self.state[at] = State::Open(level),
+        }
+        let winner = self.winners[at];
+        let mut cycle = usize::MAX;
         if let Choice::Value(template) = &winner.value {
             for key in &template.dependencies {
-                if let Some(j) = winners.iter().position(|d| d.key == *key) {
-                    edges[i] |= 1 << j;
+                if let Some(&next) = self.places.get(&**key) {
+                    // Deep chains of references are bounded like nesting.
+                    cycle = cycle.min(if level >= 256 {
+                        level
+                    } else {
+                        self.settle(next, level + 1)
+                    });
                 }
             }
         }
+        self.state[at] = State::Done;
+        let value = match &winner.value {
+            Choice::Value(template) if cycle > level => self.result.expand(template),
+            _ => None,
+        };
+        let layer = self.result.0.as_mut().and_then(Rc::get_mut);
+        let layer = layer.expect("nothing shares an unfinished layer");
+        layer.values.insert(winner.key.clone(), value);
+        if cycle < level { cycle } else { usize::MAX }
     }
-    // Transitive closure marks only cycle members as self-reachable. A
-    // downstream reference may still recover through its own fallback.
-    for j in 0..winners.len() {
-        for i in 0..winners.len() {
-            if edges[i] & (1 << j) != 0 {
-                edges[i] |= edges[j];
-            }
-        }
-    }
-    let mut order: Vec<_> = (0..winners.len())
-        .filter(|&i| edges[i] & (1 << i) == 0)
-        .collect();
-    // Every acyclic dependency reaches a strict subset of its user's keys.
-    order.sort_unstable_by_key(|&i| edges[i].count_ones());
-    order
 }

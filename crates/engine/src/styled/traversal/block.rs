@@ -113,6 +113,9 @@ impl<'a> Entry<'a> {
         if fit && flow.atomic.probe.is_none() && probe.is_none() {
             dimensions.0 = Some(grid::fit(id, style, &flow.block, sizes));
         }
+        if let Some(hug) = style.hug().filter(|_| !measuring && dimensions.0.is_none()) {
+            dimensions.0 = sizes.hug(id, hug, style, &flow.block);
+        }
         // Use the width left by floats and grid placement. Only an
         // automatic height inferred here may grow to fit descendants.
         if style.positioned() && dimensions.1.is_none() && !measuring {
@@ -175,7 +178,9 @@ impl<'a> Entry<'a> {
         }
         // Restore the block's alignment and tab grid together after the child.
         pending.push(Visit::Close(start, parent, contexts.block_style, link));
-        if flow.atomic.probe.is_some() && (style.positioned() || style.display.is_grid() || fit) {
+        if flow.atomic.probe.is_some()
+            && (style.positioned() || style.display.is_grid() || fit || style.hug().is_some())
+        {
             pending.push(Visit::MeasureBox(id));
         }
         contexts.block_style = style;

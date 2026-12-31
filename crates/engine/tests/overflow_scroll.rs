@@ -93,7 +93,7 @@ fn authored_overflow_matrix() {
         ("overflow:auto;overflow:clip!important", Clip),
         ("overflow:scroll;overflow:", Scroll),
         ("overflow:clip;overflow:none", Clip),
-        ("overflow:hidden;overflow:visible clip", Hidden),
+        ("overflow:hidden;overflow:visible 1px", Hidden),
         ("overflow:hidden;overflow:auto,", Hidden),
         ("overflow:auto;overflow:\"hidden\"", Auto),
         ("overflow:clip;overflow:1px", Clip),

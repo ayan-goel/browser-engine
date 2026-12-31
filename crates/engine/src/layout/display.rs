@@ -72,6 +72,16 @@ pub enum Paint {
         color: u32,
     },
     Gradient(crate::css::Linear),
+    /// Pictures and gradients in layers. The store of the document's
+    /// pictures holds them from this index on.
+    Backdrop {
+        first: u32,
+        curve: super::Curve,
+        /// Size of a CSS pixel after transforms of the box.
+        scale: f32,
+        /// Widths at the top, right, bottom and left.
+        border: [u8; 4],
+    },
     /// Ink outside the item's own bounds, which are the casting box.
     Shadow {
         curve: super::Curve,
@@ -82,6 +92,11 @@ pub enum Paint {
         alpha: u8,
     },
     GroupEnd,
+    /// Where a box that others may slide beneath begins. Only an unfinished
+    /// layout holds any.
+    Stratum {
+        node: crate::html::NodeId,
+    },
     Image {
         index: usize,
     },

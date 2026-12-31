@@ -11,7 +11,7 @@ pub(crate) use overlay::{Insertion, Overlay};
 
 const LABEL_WORDS: usize = 64;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct NodeId {
     generation: u64,
     index: usize,

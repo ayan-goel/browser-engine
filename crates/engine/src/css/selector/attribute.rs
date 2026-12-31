@@ -7,6 +7,7 @@ enum Operator {
     Dash,
     Prefix,
     Suffix,
+    Contains,
 }
 
 struct Comparison<'a> {
@@ -44,6 +45,7 @@ impl<'a> Attribute<'a> {
             [Delim('|'), Delim('='), rest @ ..] => (Operator::Dash, rest),
             [Delim('^'), Delim('='), rest @ ..] => (Operator::Prefix, rest),
             [Delim('$'), Delim('='), rest @ ..] => (Operator::Suffix, rest),
+            [Delim('*'), Delim('='), rest @ ..] => (Operator::Contains, rest),
             _ => return None,
         };
         let [Name(value) | Quoted(value), flags @ ..] = trim(rest) else {
@@ -92,6 +94,11 @@ impl<'a> Attribute<'a> {
                         || actual.as_bytes().get(value.len()) == Some(&b'-'))
             }
             Operator::Prefix => !value.is_empty() && prefix(),
+            Operator::Contains if value.is_empty() => false,
+            Operator::Contains if test.insensitive => actual
+                .to_ascii_lowercase()
+                .contains(&value.to_ascii_lowercase()),
+            Operator::Contains => actual.contains(value),
             Operator::Suffix => {
                 !value.is_empty()
                     && actual

@@ -52,9 +52,10 @@ fn basic_transforms() {
             "translateY(25%) scale(2, .5) translateX(25%)",
             [8., 10., 16., 2.],
         ),
-        ("rotate(90deg)", fallback),
-        ("translate(2px) skew(1deg)", fallback),
-        ("scale(0)", fallback),
+        // A turn is left out and the rest of the list still applies.
+        ("rotate(90deg)", base),
+        ("translate(2px) skew(1deg)", [10., 8., 8., 4.]),
+        ("translate3d(2px,1px,0)", [10., 9., 8., 4.]),
         ("scaleY(-1)", fallback),
         ("scale(2 3)", fallback),
         ("scaleX(1,2)", fallback),
@@ -100,7 +101,6 @@ fn limits_are_inclusive_and_reject_the_whole_value() {
         assert_eq!(link(&value).x, if n <= 256 { 11. } else { 9. });
     }
     for (value, width) in [
-        ("scale(.0624)", 8.),
         ("scale(.0625)", 0.5),
         ("scale(.125)", 1.),
         ("scale(15)", 120.),
@@ -109,6 +109,18 @@ fn limits_are_inclusive_and_reject_the_whole_value() {
         ("scale(8) scale(3) scale(.5)", 8.),
     ] {
         assert_eq!(link(value).width, width, "{value}");
+    }
+}
+
+#[test]
+fn a_box_scaled_to_nothing_is_hidden() {
+    for value in ["scale(0)", "translate(2px) scaleX(0)", "scale(.01)"] {
+        let page = format!("<a href=x style='display:block;height:4px;transform:{value}'>x</a>");
+        let scene = layout(&page, 64.);
+        assert!(
+            scene.runs.is_empty() && scene.hit_test(4., 2.).is_none(),
+            "{value}"
+        );
     }
 }
 

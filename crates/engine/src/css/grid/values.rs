@@ -1,8 +1,9 @@
-use super::{Choice, Token, Tracks};
+use super::{Choice, Token, Tracks, names::Areas};
 use crate::css::{
     Align,
     flex::{keyword, wide},
 };
+use std::sync::Arc;
 
 /// Most explicit tracks on one axis, and the farthest line that a number
 /// can name on either side of the first explicit one.
@@ -27,10 +28,21 @@ pub(crate) enum Flow {
 }
 
 impl Flow {
-    // Dense packing reorders boxes against their source, so a declaration
-    // that asks for it must not silently pack sparsely.
+    // Dense packing only fills holes that a sparse grid leaves open. A page
+    // keeps its direction and its source order without it.
     pub(super) fn parse(tokens: &[Token<'_>]) -> Option<Choice<Self>> {
-        let value = || keyword(tokens, &[("row", Self::Row), ("column", Self::Column)]);
+        let value = || {
+            let dense = |t: &&Token<'_>| matches!(t, Token::Name(word) if word.eq_ignore_ascii_case("dense"));
+            let parts: Vec<_> = tokens.iter().filter(|t| **t != Token::Space).collect();
+            let rest: Vec<_> = parts.iter().filter(|t| !dense(t)).map(|t| **t).collect();
+            if parts.len() > rest.len() + 1 || parts.is_empty() {
+                return None;
+            }
+            if rest.is_empty() {
+                return Some(Self::Row);
+            }
+            keyword(&rest, &[("row", Self::Row), ("column", Self::Column)])
+        };
         wide(tokens).or_else(|| value().map(Choice::Value))
     }
 }
@@ -46,6 +58,7 @@ pub(crate) struct Grid {
     // Inline axis counterparts of the shared align values.
     pub items: Align,
     pub own: Align,
+    pub(in crate::css) areas: Option<Arc<Areas>>,
 }
 
 impl Grid {
@@ -64,6 +77,7 @@ impl Default for Grid {
             lines: [[Line::Auto; 2]; 2],
             items: Align::Normal,
             own: Align::Auto,
+            areas: None,
         }
     }
 }

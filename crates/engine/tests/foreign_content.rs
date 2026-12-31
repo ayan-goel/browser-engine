@@ -33,7 +33,12 @@ fn render(html: &str, width: f64) -> Scene {
     };
     let measure =
         |text: &str, font: engine::layout::Font| text.chars().count() as f64 * font.size / 2.;
-    styled::with_images(&doc, &styles, width, &measure, &|_| Some(picture))
+    // Only images arrive. A drawing without a painter keeps its place.
+    let image = |id| match &doc.get(id)?.kind {
+        engine::html::NodeKind::Element { name, .. } => (name == "img").then_some(picture),
+        _ => None,
+    };
+    styled::with_images(&doc, &styles, width, &measure, &image)
 }
 
 fn pixels(scene: &Scene, width: usize) -> Vec<u8> {

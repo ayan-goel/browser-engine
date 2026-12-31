@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 /// rules, so every use counts, not every file.
 pub(super) struct Sheets<'a> {
     resources: &'a BTreeMap<String, Resource>,
+    /// Sheets of a public page whose addresses had to change.
+    moved: BTreeMap<&'a str, String>,
     preamble: Option<&'a Preamble>,
     left: Cell<usize>,
     refused: Cell<bool>,
@@ -19,7 +21,15 @@ impl<'a> Sheets<'a> {
         resources: &'a BTreeMap<String, Resource>,
         preamble: Option<&'a Preamble>,
     ) -> Self {
+        let mut spare = grammar.sheet();
+        let sheets = resources.iter().filter_map(|(name, resource)| {
+            let Resource::Sheet(css) = resource else {
+                return None;
+            };
+            Some((name.as_str(), relocate(name, css, &mut spare)?))
+        });
         Self {
+            moved: preamble.map(|_| sheets.collect()).unwrap_or_default(),
             resources,
             preamble,
             left: Cell::new(grammar.sheet()),
@@ -27,14 +37,15 @@ impl<'a> Sheets<'a> {
         }
     }
 
-    pub fn get(&self, name: &str) -> Option<&'a str> {
-        let resource = match self.preamble {
-            Some(preamble) => self.resources.get(&preamble.name(name)),
-            None => self.resources.get(name),
+    pub fn get(&self, name: &str) -> Option<&str> {
+        let name = match self.preamble {
+            Some(preamble) => &preamble.name(name),
+            None => name,
         };
-        let Resource::Sheet(css) = resource? else {
+        let Resource::Sheet(css) = self.resources.get(name)? else {
             return None;
         };
+        let css = self.moved.get(name).unwrap_or(css);
         let left = self.left.get().checked_sub(css.len());
         self.refused.set(self.refused.get() || left.is_none());
         self.left.set(left?);
@@ -46,4 +57,54 @@ impl<'a> Sheets<'a> {
     pub fn complete(&self) -> bool {
         self.preamble.is_some() || !self.refused.get()
     }
+}
+
+/// Addresses in a sheet are relative to the sheet. Only this side knows its
+/// name, so spell them relative to the document before the engine reads any.
+fn relocate(name: &str, css: &str, spare: &mut usize) -> Option<String> {
+    let path = name.split(['?', '#']).next().unwrap_or(name);
+    let folder = &path[..path.rfind('/')? + 1];
+    let mut out = String::new();
+    let mut rest = css;
+    while let Some(at) = rest.find("url(") {
+        let (before, tail) = rest.split_at(at + 4);
+        let open = tail.len() - tail.trim_start().len();
+        let quote = usize::from(tail[open..].starts_with(['"', '\'']));
+        let (space, address) = tail.split_at(open + quote);
+        out.push_str(before);
+        out.push_str(space);
+        rest = address;
+        // A full address, one from the root or one inside this document.
+        let end = address.find([':', '/', '?', '#', ')', '"', '\'', '\\']);
+        let first = end.map(|end| &address[end..]);
+        let whole = address.starts_with(['/', '#'])
+            || first.is_none_or(|rest| rest.starts_with(':') || end == Some(0));
+        if whole {
+            continue;
+        }
+        // Many short addresses under a long name could multiply the text.
+        *spare = spare.checked_sub(folder.len())?;
+        out.push_str(folder);
+    }
+    if out.is_empty() {
+        return None;
+    }
+    out.push_str(rest);
+    Some(out)
+}
+
+#[cfg(test)]
+#[test]
+fn addresses_in_a_sheet_become_relative_to_the_document() {
+    let css = "a{b:url(x.png)}c{d:url( '../y.png' )}e{f:url(\"/z\")}\
+        g{h:url(data:,a)}i{j:url(https://a.test/x)}k{l:url(#m)}n{o:url()}";
+    let moved = relocate("s/a/t.css?v=/9", css, &mut 100).unwrap();
+    assert_eq!(
+        moved,
+        "a{b:url(s/a/x.png)}c{d:url( 's/a/../y.png' )}e{f:url(\"/z\")}\
+        g{h:url(data:,a)}i{j:url(https://a.test/x)}k{l:url(#m)}n{o:url()}"
+    );
+    assert_eq!(relocate("t.css", css, &mut 100), None);
+    assert_eq!(relocate("/t/a.css", "p{}", &mut 100), None);
+    assert_eq!(relocate("long/t.css", css, &mut 9), None);
 }

@@ -29,6 +29,8 @@ fn comparisons_follow_the_containing_box_and_fonts() {
         ("width:min(20rem,50%,15em)", [40., 120., 150.]),
         ("width:max(1px,8em,25% + 10px)", [80., 80., 160.]),
         ("width:clamp(200px,50%,100px)", [200.; 3]),
+        ("width:min(50%,40%)", [32., 96., 240.]),
+        ("width:max(2px,min(5px,9px))", [5.; 3]),
         ("width:clamp(2em, 1rem + 1em, 40px)", [26.; 3]),
         ("width:min(1rem + 1em)", [26.; 3]),
         ("width:var(--w, min(50%, 10em))", [40., 100., 100.]),
@@ -52,13 +54,11 @@ fn unsupported_or_incomplete_comparisons_do_not_override_the_fallback() {
         "max(5px,)",
         "min(,10px)",
         "min(10px 12px)",
-        "min(50%,40%)",
         "clamp(0px,1px)",
         "clamp(1px,10%,20px,40px)",
         "clamp(10%,12px,20px)",
         "max(5px,0)",
         "min(2px,10% +2px)",
-        "max(2px,min(5px,9px))",
         "clamp(1px,2px,auto)",
     ] {
         check(&format!("width:{bad}"), [35.; 3]);
@@ -66,25 +66,19 @@ fn unsupported_or_incomplete_comparisons_do_not_override_the_fallback() {
 }
 
 #[test]
-fn one_budget_covers_all_arguments() {
+fn long_argument_lists_reduce_to_one_length() {
     for count in [31, 32, 33] {
         let values = vec!["2px"; count].join(",");
-        check(
-            &format!("width:min({values})"),
-            [if count <= 32 { 2. } else { 35. }; 3],
-        );
+        check(&format!("width:min({values})"), [2.; 3]);
         let terms = vec!["1px"; count - 1].join(" + ");
         check(
             &format!("width:max(3px,calc({terms}))"),
-            [if count <= 32 { (count - 1) as f64 } else { 35. }; 3],
+            [(count - 1) as f64; 3],
         );
     }
     for bytes in [1023, 1024, 1025] {
         let args = format!("2px,3px{}", " ".repeat(bytes - 7));
-        check(
-            &format!("width:min({args})"),
-            [if bytes <= 1024 { 2. } else { 35. }; 3],
-        );
+        check(&format!("width:min({args})"), [2.; 3]);
     }
 }
 

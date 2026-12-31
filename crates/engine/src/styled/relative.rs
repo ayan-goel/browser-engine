@@ -104,6 +104,13 @@ impl Scope {
                 Vec::new()
             };
             layers.relative(self.id, scene.items.split_off(self.first), descendants);
+        } else {
+            let height = (flow.block.y + y - self.padding.y).max(0.);
+            let bounds = Rect {
+                height,
+                ..self.padding
+            };
+            stack::mark(scene, self.first, bounds, self.id);
         }
     }
 }

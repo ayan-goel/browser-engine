@@ -36,26 +36,17 @@ impl<'a> Scope<'a> {
         }
         let border = map.bounds(rect);
         scene.height = scene.height.max(border.y + border.height);
-        for item in &mut scene.items[self.first..] {
-            item.bounds = map.bounds(item.bounds);
-            item.clip = item.clip.map(|clip| map.bounds(clip));
-            let visible = item.visible();
-            if visible.height > 0. && visible.width > 0. {
-                scene.height = scene.height.max(visible.y + visible.height);
-            }
-            if let Paint::Shadow { shadow, .. } = &mut item.paint {
-                *shadow = shadow.scaled(map.sx, map.sy);
-            }
-            if let Paint::FittedImage { destination, .. } = &mut item.paint {
-                // The enclosing item already received the translation.
-                destination.x *= map.sx as f32;
-                destination.width *= map.sx as f32;
-                destination.y *= map.sy as f32;
-                destination.height *= map.sy as f32;
-            }
-            map.text(item, &mut scene.runs);
-        }
+        map.items(scene, self.first);
     }
+}
+
+/// Scale a scene of its own around the middle of its box.
+pub(super) fn scale(scene: &mut Scene, rect: Rect, transform: Transform) {
+    let map = Mapping::new(rect, transform.still());
+    for top in scene.anchors.values_mut() {
+        *top = map.y(*top);
+    }
+    map.items(scene, 0);
 }
 
 struct Mapping {
@@ -72,6 +63,31 @@ impl Mapping {
             sy: y.scale,
             dx: x.offset(rect.width) + (1. - x.scale) * rect.x,
             dy: y.offset(rect.height) + (1. - y.scale) * rect.y,
+        }
+    }
+
+    fn items(&self, scene: &mut Scene, first: usize) {
+        for item in &mut scene.items[first..] {
+            item.bounds = self.bounds(item.bounds);
+            item.clip = item.clip.map(|clip| self.bounds(clip));
+            let visible = item.visible();
+            if visible.height > 0. && visible.width > 0. {
+                scene.height = scene.height.max(visible.y + visible.height);
+            }
+            if let Paint::Shadow { shadow, .. } = &mut item.paint {
+                *shadow = shadow.scaled(self.sx, self.sy);
+            }
+            if let Paint::Backdrop { scale, .. } = &mut item.paint {
+                *scale *= self.sx.min(self.sy) as f32;
+            }
+            if let Paint::FittedImage { destination, .. } = &mut item.paint {
+                // The enclosing item already received the translation.
+                destination.x *= self.sx as f32;
+                destination.width *= self.sx as f32;
+                destination.y *= self.sy as f32;
+                destination.height *= self.sy as f32;
+            }
+            self.text(item, &mut scene.runs);
         }
     }
 

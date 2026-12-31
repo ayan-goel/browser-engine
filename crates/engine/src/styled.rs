@@ -29,6 +29,7 @@ mod ruby;
 mod run_in;
 mod seat;
 mod spacing;
+mod stack;
 mod sticky;
 mod table;
 mod tracks;

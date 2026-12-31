@@ -36,24 +36,27 @@ const QUERIES: [(&str, &str); 24] = [
     (" screen /* , */ and (width: 1024px)", "w"),
 ];
 
-const REJECT: [&str; 12] = [
+const ACCEPT: [(&str, &str); 3] = [
+    (" (device-width:320px)", "c"),
+    (" (min-width:-1px)", "cmw"),
+    (" (min-width:0) or (width:320px)", "cmw"),
+];
+
+const REJECT: [&str; 9] = [
     " print",
     " not screen",
     " (prefers-color-scheme:dark)",
-    " (device-width:320px)",
     " (width:320)",
-    " (min-width:-1px)",
     " (max-width:1000%)",
     " (max-width:1e999px)",
     " (max-width:1e308em)",
     " screen and (min-width:0) and",
-    " (min-width:0) or (width:320px)",
     " screen and (min-width:0) and (orientation:portrait)",
 ];
 
 fn limits() -> Vec<(String, &'static str)> {
     let mut rows = Vec::new();
-    for (extra, expected) in [(0, "cmw"), (1, "cmw"), (2, "")] {
+    for (extra, expected) in [(0, "cmw"), (1, "cmw"), (2, "cmw")] {
         let choices = "screen, print".to_owned() + &", print".repeat(13 + extra);
         let features = "(min-width:0)".to_owned() + &" and (min-width:0)".repeat(6 + extra);
         let feature = "min-width:0/*é*/";
@@ -61,7 +64,7 @@ fn limits() -> Vec<(String, &'static str)> {
         for condition in [choices, features, padded] {
             rows.push((format!("@media {condition}{{a{{width:240px}}}}"), expected));
         }
-        let depth = 3 + extra;
+        let depth = 6 + extra;
         rows.push((
             format!(
                 "{}a{{width:240px}}{}",
@@ -87,6 +90,7 @@ fn archive_matrix() {
     let mut failures = Vec::new();
     let cases = QUERIES
         .into_iter()
+        .chain(ACCEPT)
         .chain(REJECT.map(|q| (q, "")))
         .map(|(q, hits)| (format!("@media{q}{{a{{width:240px}}}}"), hits));
     for (rule, hits) in cases.chain(limits()) {

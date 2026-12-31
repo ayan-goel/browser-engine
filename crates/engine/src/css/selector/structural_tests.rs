@@ -31,15 +31,7 @@ fn admission(arm: &str, accepted: bool) {
 }
 
 #[test]
-fn limits_apply_per_argument_and_across_an_entire_arm() {
-    for count in 15..=17 {
-        admission(
-            &format!("body:last-child > p{}", ":first-child".repeat(count - 1)),
-            count <= 16,
-        );
-    }
-    let full = ":only-child".repeat(16);
-    admission(&format!("{full}[id]{} , {full}", "[id]".repeat(15)), true);
+fn an_argument_has_a_length_and_a_magnitude() {
     for bytes in 63..=65 {
         admission(
             &format!(":nth-child({}1)", " ".repeat(bytes - 1)),
@@ -76,7 +68,6 @@ fn unsupported_syntax_rejects_first_and_last_arms_without_swallowing_balanced_ru
         ":nth-child(2n-+3)",
         ":nth-child(odd junk)",
         ":nth-child([data])",
-        ":nth-last-child(2)",
         ":nth-child/**/(2)",
         ":nth-child(2n;1)",
     ] {

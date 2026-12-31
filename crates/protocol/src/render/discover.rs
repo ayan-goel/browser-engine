@@ -1,4 +1,4 @@
-use super::sheets::Sheets;
+use super::{pictures::source, sheets::Sheets};
 use crate::{
     Discovery, Error, Failure, Grammar, Operation, PageFrame, PageScan, Phase, References, Resource,
 };
@@ -9,7 +9,7 @@ use engine::{
 use resources::Subresource;
 use std::{
     cell::RefCell,
-    collections::BTreeMap,
+    collections::{BTreeMap, HashSet},
     io::{Read, Write},
 };
 
@@ -26,7 +26,7 @@ pub(super) fn serve(
         &packet.resources,
         phase,
         Default::default(),
-        packet.width,
+        (packet.width.into(), packet.height.into()),
     )?
     .write(output, id, phase)
 }
@@ -44,7 +44,7 @@ pub(super) fn page(
         &packet.resources,
         phase,
         packet.inline_policy(),
-        packet.window.width,
+        (packet.window.width.into(), packet.window.height.into()),
     ) {
         Ok(names) => PageScan::write_names(&names, output, id, phase),
         // Unlike v3, name the reason. The coordinator can then show a page
@@ -60,7 +60,7 @@ fn references(
     resources: &BTreeMap<String, Resource>,
     phase: Phase,
     mut policy: css::InlinePolicy,
-    width: u16,
+    view: (f64, f64),
 ) -> Result<References, Error> {
     let (doc, preamble) = match grammar {
         Grammar::Fixture => {
@@ -99,39 +99,43 @@ fn references(
         }
         Ok(())
     };
+    if phase == Phase::Sheets {
+        // Which sheets apply depends on the document and the window alone.
+        for reference in css::sheet_references(&doc, policy, view) {
+            record(reference)?;
+        }
+        return Ok(names.into_inner());
+    }
     let sheets = Sheets::new(grammar, resources, preamble.as_ref());
-    let failed = std::cell::Cell::new(false);
-    // The image scan must use the same CSS width as its raster.
-    // A mismatched breakpoint can request a hidden resource instead.
-    let (styles, _) = css::compute_for_width(
-        &doc,
-        &|name| {
-            if phase == Phase::Sheets {
-                failed.set(failed.get() || record(name).is_err());
-                return None;
-            }
-            sheets.get(name)
-        },
-        policy,
-        width.into(),
-    );
-    if failed.get() || !sheets.complete() {
+    // The image scan must see the same window as its raster. A mismatched
+    // breakpoint can request a hidden resource instead.
+    let styles = css::compute_for_view(&doc, &|name| sheets.get(name), policy, view);
+    if !sheets.complete() {
         return Err(Error::Limit);
     }
     let mut stack = vec![(doc.root(), true)];
+    let mut shown = HashSet::new();
     while let Some((id, parent_visible)) = stack.pop() {
         let node = doc.get(id).ok_or(Error::Malformed)?;
         let visible = parent_visible && styles.get(&id).is_none_or(|s| s.display != Display::None);
         if let NodeKind::Element { name, attributes } = &node.kind {
-            if phase == Phase::Images
-                && visible
+            if visible
                 && name == "img"
-                && let Some(src) = attributes.get("src")
+                && let Some(src) = source(attributes, preamble.is_some())
             {
                 record(src)?;
             }
         }
-        // Nothing inside a drawing paints, so nothing there may load.
+        if visible
+            && preamble.is_some()
+            && let Some(style) = styles.get(&id)
+        {
+            shown.insert(id);
+            for name in style.picture_references() {
+                record(name)?;
+            }
+        }
+        // Nothing inside a drawing loads. It can only use its own parts.
         if matches!(node.kind, NodeKind::Foreign { .. }) {
             continue;
         }
@@ -144,6 +148,20 @@ fn references(
             continue;
         }
         stack.extend(node.children.iter().rev().map(|child| (*child, visible)));
+    }
+    if preamble.is_some() {
+        // Generated boxes come last, in the order of the document.
+        let mut boxes: Vec<_> = styles
+            .iter()
+            .filter(|(_, style)| style.owner().is_some_and(|owner| shown.contains(&owner)))
+            .collect();
+        boxes.sort_unstable_by_key(|(id, _)| **id);
+        for name in boxes
+            .iter()
+            .flat_map(|(_, style)| style.picture_references())
+        {
+            record(name)?;
+        }
     }
     Ok(names.into_inner())
 }

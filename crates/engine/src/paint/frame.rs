@@ -1,6 +1,8 @@
+mod backdrop;
 mod canvas;
 mod gradient;
 mod image;
+mod resample;
 mod rounded;
 mod shadow;
 mod stretch;

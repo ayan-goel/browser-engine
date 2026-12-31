@@ -37,7 +37,7 @@ impl Paint {
     pub fn inert(self) -> bool {
         matches!(
             self,
-            Self::Shadow { .. } | Self::Group { .. } | Self::GroupEnd
+            Self::Shadow { .. } | Self::Group { .. } | Self::GroupEnd | Self::Stratum { .. }
         )
     }
 

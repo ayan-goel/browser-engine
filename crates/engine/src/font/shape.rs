@@ -92,6 +92,16 @@ impl Font<'_> {
         let mut pen = start.units;
         let mut center = 0.;
         while let Some((index, ch)) = input.next() {
+            if invisible(ch) {
+                continue;
+            }
+            // Icon fonts put their drawings here. Without that font a gap of
+            // the usual size says less than a box would and disturbs less.
+            if matches!(ch, '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..) && self.glyph(ch)? == 0 {
+                pen += self.units as i64;
+                previous = None;
+                continue;
+            }
             let mut id = self.glyph(ch)?;
             if let Some(composed) = input.peek().and_then(|&(_, mark)| compose(ch, mark)) {
                 let candidate = self.glyph(composed)?;
@@ -134,6 +144,12 @@ impl Font<'_> {
             previous: previous.map(|id| (id, None)),
         })
     }
+}
+
+/// Characters that only steer the text around them.
+fn invisible(ch: char) -> bool {
+    matches!(ch, '\u{ad}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}'
+        | '\u{2060}'..='\u{2064}' | '\u{fe00}'..='\u{fe0f}' | '\u{feff}')
 }
 
 // Limit composition to the Latin-1 repertoire. Keep the original scalars

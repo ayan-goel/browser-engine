@@ -1,232 +1,268 @@
+//! Selector matching over the numbered tree. Parsing resolves every name
+//! first, so matching reads no strings except attribute values.
 mod attribute;
-mod simple;
-pub use simple::SimpleSelector;
-pub(super) mod child;
-mod compound;
 #[cfg(test)]
 mod links;
-mod pseudo;
-pub(super) use pseudo::Side;
 #[cfg(test)]
 mod list_tests;
+mod nth;
+mod parse;
+mod pseudo;
+mod simple;
 #[cfg(test)]
 mod structural_tests;
 #[cfg(test)]
 mod tests;
+pub(super) mod tree;
 
-use crate::html::{Document, NodeId, NodeKind, Quirks};
 use attribute::Attribute;
-use child::{Child, Positions};
-use compound::Budget;
-use std::collections::BTreeMap;
+use nth::Nth;
+pub(super) use parse::{Place, list};
+pub(super) use pseudo::Side;
+pub use simple::SimpleSelector;
+use std::rc::Rc;
+use tree::{Atom, Element, Kind, Spot, Tree, mark};
 
-use super::token::{
-    Token::{self, *},
-    trim,
-};
+/// Counts of IDs, then classes, then names, packed to compare as one.
+pub(super) type Specificity = u32;
 
-pub(super) type Specificity = (usize, usize, usize);
+#[derive(Clone, Copy, PartialEq)]
+enum Combinator {
+    Descendant,
+    Child,
+    Next,
+    Later,
+}
 
 pub(super) struct Selector<'a> {
-    // Each chain uses only child combinators. Whitespace separates chains.
-    chains: Vec<Vec<Compound<'a>>>,
-    specificity: Specificity,
-    side: Option<Side>,
+    /// The subject first. Each entry says how the next one relates to it.
+    chain: Vec<(Compound<'a>, Combinator)>,
+    pub specificity: Specificity,
+    pub side: Option<Side>,
+    /// Marks of names that some ancestor of the subject must carry.
+    needs: u64,
+    /// The first combinator of a relative selector inside `:has`.
+    lead: Combinator,
+}
+
+pub(super) type List<'a> = Rc<[Rc<Selector<'a>>]>;
+
+enum Test<'a> {
+    Attribute(Attribute<'a>),
+    Nth(Nth),
+    Root,
+    /// The element that `:has` or a relative selector starts from.
+    Scope,
+    Empty,
+    Hyperlink,
+    Checked,
+    Enabled(bool),
+    Required(bool),
+    Placeholder,
+    Editable(bool),
+    Language(&'a str),
+    Is(List<'a>),
+    Not(List<'a>),
+    Has(List<'a>),
+    Never,
+}
+
+/// A zero name places no demand on the element.
+#[derive(Default)]
+struct Compound<'a> {
+    tag: Atom,
+    id: Atom,
+    classes: Vec<Atom>,
+    tests: Vec<Test<'a>>,
 }
 
 /// The most selective name an element must carry to match a selector.
-pub(super) enum Key<'a> {
-    Id(&'a str),
-    Class(&'a str),
-    Tag(&'a str),
-    Attribute(String),
+pub(super) enum Key<'s> {
+    Id(Atom),
+    Class(Atom),
+    Tag(Atom),
+    Attribute(&'s str),
     Any,
 }
 
-enum Predicate<'a> {
-    Attribute(Attribute<'a>),
-    Child(Child),
-    Hyperlink,
-    Visited,
-    List {
-        arms: Vec<Compound<'a>>,
-        negate: bool,
-    },
+#[derive(PartialEq)]
+enum Outcome {
+    Yes,
+    /// Another candidate for the previous compound may still match.
+    No,
+    /// No ancestor is left, so every other candidate fails as well.
+    Exhausted,
 }
 
-#[derive(Default)]
-struct Compound<'a> {
-    root: bool,
-    predicates: Vec<Predicate<'a>>,
-    tag: Option<&'a str>,
-    ids: Vec<&'a str>,
-    classes: Vec<&'a str>,
+impl Selector<'_> {
+    pub(super) fn key(&self) -> Key<'_> {
+        let subject = &self.chain[0].0;
+        if subject.id != 0 {
+            Key::Id(subject.id)
+        } else if let Some(class) = subject.classes.first() {
+            Key::Class(*class)
+        } else if subject.tag != 0 {
+            Key::Tag(subject.tag)
+        } else {
+            subject
+                .tests
+                .iter()
+                .find_map(|test| match test {
+                    Test::Attribute(test) => Some(Key::Attribute(&test.name)),
+                    _ => None,
+                })
+                .unwrap_or(Key::Any)
+        }
+    }
+
+    pub(super) fn matches(&self, tree: &Tree<'_>, spot: Spot) -> bool {
+        self.within(tree, spot, 0)
+    }
+
+    fn within(&self, tree: &Tree<'_>, spot: Spot, scope: Spot) -> bool {
+        tree.get(spot).is_some_and(|e| self.needs & !e.above == 0)
+            && self.run(tree, spot, 0, scope) == Outcome::Yes
+    }
+
+    /// Match the compound at `at` on this element and the rest from there.
+    fn run(&self, tree: &Tree<'_>, spot: Spot, at: usize, scope: Spot) -> Outcome {
+        let Some(element) = tree.get(spot) else {
+            return Outcome::No;
+        };
+        let (compound, relation) = &self.chain[at];
+        if !compound.matches(tree, (spot, element), scope) {
+            return Outcome::No;
+        }
+        if at + 1 == self.chain.len() {
+            return Outcome::Yes;
+        }
+        let step = |e: &Element| match relation {
+            Combinator::Descendant | Combinator::Child => e.parent,
+            Combinator::Next | Combinator::Later => e.previous,
+        };
+        let mut other = step(element);
+        let once = matches!(relation, Combinator::Child | Combinator::Next);
+        while let Some(next) = tree.get(other) {
+            match self.run(tree, other, at + 1, scope) {
+                Outcome::No if !once => other = step(next),
+                outcome => return outcome,
+            }
+        }
+        match relation {
+            Combinator::Descendant | Combinator::Child => Outcome::Exhausted,
+            Combinator::Next | Combinator::Later => Outcome::No,
+        }
+    }
+
+    /// Whether some element placed relative to `from` matches.
+    fn found_from(&self, tree: &Tree<'_>, spot: Spot, from: &Element) -> bool {
+        // Only the part of the page that the first combinator can reach.
+        let last = match self.lead {
+            Combinator::Descendant | Combinator::Child => from.last,
+            Combinator::Next | Combinator::Later => tree
+                .get(from.parent)
+                .map_or(from.last, |parent| parent.last),
+        };
+        (spot + 1..=last).any(|other| self.within(tree, other, spot))
+    }
 }
 
 impl Compound<'_> {
-    fn names_match(&self, doc: &Document, attributes: &BTreeMap<String, String>) -> bool {
-        // Quirk: class and ID selectors ignore ASCII case.
-        let fold = doc.quirks() == Quirks::Full;
-        let same = |a: &str, b: &str| a == b || fold && a.eq_ignore_ascii_case(b);
-        self.ids
-            .iter()
-            .all(|id| attributes.get("id").is_some_and(|value| same(value, id)))
-            && self.classes.iter().all(|class| {
-                attributes
-                    .get("class")
-                    .is_some_and(|list| list.split_ascii_whitespace().any(|c| same(c, class)))
+    fn matches(&self, tree: &Tree<'_>, (spot, e): (Spot, &Element), scope: Spot) -> bool {
+        (self.tag == 0 || self.tag == e.name)
+            && (self.id == 0 || self.id == e.id)
+            && (self.classes.is_empty() || {
+                let own = tree.classes(e);
+                self.classes.iter().all(|class| own.contains(class))
             })
+            && self
+                .tests
+                .iter()
+                .all(|test| test.matches(tree, (spot, e), scope))
     }
 
-    fn needs_positions(&self) -> bool {
-        self.predicates.iter().any(|test| match test {
-            Predicate::Child(_) => true,
-            Predicate::List { arms, .. } => arms.iter().any(Self::needs_positions),
-            Predicate::Attribute(_) | Predicate::Hyperlink | Predicate::Visited => false,
-        })
-    }
-
-    fn matches(
-        &self,
-        doc: &Document,
-        id: NodeId,
-        positions: Option<&Positions>,
-        up: usize,
-    ) -> bool {
-        let Some(node) = doc.get(id) else {
-            return false;
-        };
-        let NodeKind::Element { name, attributes } = &node.kind else {
-            return false;
-        };
-        if self.root && node.parent != Some(doc.root()) {
-            return false;
-        }
-        self.tag.is_none_or(|tag| tag.eq_ignore_ascii_case(name))
-            && self.names_match(doc, attributes)
-            && self.predicates.iter().all(|test| match test {
-                Predicate::Attribute(test) => test.matches(attributes),
-                Predicate::Hyperlink => {
-                    matches!(name.as_str(), "a" | "area") && attributes.contains_key("href")
-                }
-                // Parse the full selector list without exposing history to style or layout.
-                Predicate::Visited => false,
-                Predicate::Child(test) => positions.is_some_and(|path| test.matches(path, up)),
-                // Alternatives test the same element and position. Keeping the
-                // tree intact avoids multiplying chained lists into selectors.
-                Predicate::List { arms, negate } => {
-                    arms.iter().any(|arm| arm.matches(doc, id, positions, up)) != *negate
-                }
+    /// Marks this compound demands of whatever element it lands on.
+    fn marks(&self) -> u64 {
+        let one = |kind, atom| if atom == 0 { 0 } else { mark(kind, atom) };
+        self.classes
+            .iter()
+            .fold(one(Kind::Tag, self.tag) | one(Kind::Id, self.id), |m, c| {
+                m | one(Kind::Class, *c)
             })
     }
 }
 
-impl<'a> Selector<'a> {
-    pub(super) fn list(tokens: &[Token<'a>]) -> Option<Vec<Self>> {
-        // INVARIANT: partial parsing would broaden invalid selectors to their
-        // supported prefixes. A single bad arm invalidates the entire list.
-        tokens
-            .split(|t| *t == Delim(','))
-            .map(Self::parse)
-            .collect()
+impl Test<'_> {
+    fn matches(&self, tree: &Tree<'_>, (spot, e): (Spot, &Element), scope: Spot) -> bool {
+        let attributes = || tree.attributes(e);
+        let has = |name: &str| attributes().contains_key(name);
+        let tag = |names: &[&str]| names.iter().any(|n| tree.is(e, n));
+        let any = |list: &List<'_>| list.iter().any(|s| s.within(tree, spot, scope));
+        match self {
+            Self::Attribute(test) => test.matches(attributes()),
+            Self::Nth(nth) => nth.matches(tree, e),
+            Self::Root => e.parent == 0,
+            Self::Scope => spot == scope || scope == 0 && e.parent == 0,
+            Self::Empty => tree.hollow(e),
+            Self::Hyperlink => tag(&["a", "area"]) && has("href"),
+            Self::Checked => {
+                tag(&["input"]) && has("checked") || tag(&["option"]) && has("selected")
+            }
+            Self::Enabled(wanted) => {
+                tag(&[
+                    "input", "button", "select", "textarea", "fieldset", "option",
+                ]) && has("disabled") != *wanted
+            }
+            Self::Required(wanted) => {
+                tag(&["input", "select", "textarea"]) && has("required") == *wanted
+            }
+            Self::Placeholder => {
+                tag(&["input", "textarea"])
+                    && has("placeholder")
+                    && attributes().get("value").is_none_or(String::is_empty)
+            }
+            Self::Editable(wanted) => {
+                let field = tag(&["input", "textarea"]) && !has("readonly") && !has("disabled");
+                (field || has("contenteditable")) == *wanted
+            }
+            Self::Language(wanted) => tree.language(e).is_some_and(|actual| {
+                let head = actual.get(..wanted.len());
+                head.is_some_and(|head| head.eq_ignore_ascii_case(wanted))
+                    && matches!(actual.as_bytes().get(wanted.len()), None | Some(b'-'))
+            }),
+            Self::Is(list) => any(list),
+            Self::Not(list) => !any(list),
+            Self::Has(list) => list.iter().any(|s| s.found_from(tree, spot, e)),
+            Self::Never => false,
+        }
+    }
+}
+
+impl Tree<'_> {
+    fn is(&self, element: &Element, name: &str) -> bool {
+        self.atom(name, Kind::Tag) == Some(element.name)
     }
 
-    fn parse(tokens: &[Token<'a>]) -> Option<Self> {
-        let (subject, side) = pseudo::split(trim(tokens));
-        let mut tokens = &subject[..];
-        // A pseudo-element counts as one type selector.
-        let mut specificity = (0, 0, usize::from(side.is_some()));
-        // Share the comparison budget across ancestor and subject compounds.
-        // Reset only at outer commas. Nested alternatives share this budget.
-        let mut remaining = Budget::new();
-        let mut chains = Vec::new();
-        loop {
-            let mut chain = vec![Compound::parse(
-                &mut tokens,
-                &mut specificity,
-                &mut remaining,
-            )?];
-            while let [Delim('>'), tail @ ..] = trim(tokens) {
-                tokens = trim(tail);
-                chain.push(Compound::parse(
-                    &mut tokens,
-                    &mut specificity,
-                    &mut remaining,
-                )?);
-            }
-            chains.push(chain);
-            match tokens {
-                [] => break,
-                [Space, ..] => tokens = trim(tokens),
-                _ => return None,
-            }
-        }
-        Some(Self {
-            chains,
-            specificity,
-            side,
+    /// Comments do not count. Any character of text does.
+    fn hollow(&self, element: &Element) -> bool {
+        use crate::html::NodeKind;
+        let node = self.doc.get(element.node).expect("a live element");
+        node.children.iter().all(|id| {
+            matches!(
+                self.doc.get(*id).map(|n| &n.kind),
+                Some(NodeKind::Comment(_)) | None
+            )
         })
     }
 
-    /// The generated box this selector addresses, or the element itself.
-    pub(super) fn side(&self) -> Option<Side> {
-        self.side
-    }
-
-    pub(super) fn needs_positions(&self) -> bool {
-        self.chains.iter().flatten().any(Compound::needs_positions)
-    }
-
-    pub(super) fn key(&self) -> Key<'a> {
-        let subject = self.chains.last().and_then(|chain| chain.last());
-        subject.map_or(Key::Any, |part| {
-            match (&part.ids[..], &part.classes[..], part.tag) {
-                ([id, ..], _, _) => Key::Id(id),
-                (_, [class, ..], _) => Key::Class(class),
-                (_, _, Some(tag)) => Key::Tag(tag),
-                _ => part
-                    .predicates
-                    .iter()
-                    .find_map(|test| match test {
-                        Predicate::Attribute(test) => Some(Key::Attribute(test.name.clone())),
-                        // Inner keys can be optional or negated.
-                        Predicate::Child(_)
-                        | Predicate::List { .. }
-                        | Predicate::Hyperlink
-                        | Predicate::Visited => None,
-                    })
-                    .unwrap_or(Key::Any),
+    fn language(&self, element: &Element) -> Option<&str> {
+        let mut at = Some(element);
+        while let Some(element) = at {
+            if let Some(value) = self.attributes(element).get("lang") {
+                return Some(value);
             }
-        })
-    }
-
-    pub(super) fn score(
-        &self,
-        doc: &Document,
-        id: NodeId,
-        positions: Option<&Positions>,
-    ) -> Option<Specificity> {
-        let mut candidate = (id, 0);
-        for (index, chain) in self.chains.iter().rev().enumerate() {
-            loop {
-                // Retry a full child chain at the next ancestor. The nearest
-                // complete match leaves every higher ancestor available.
-                let matched = chain.iter().rev().try_fold(candidate, |(id, up), part| {
-                    if !part.matches(doc, id, positions, up) {
-                        return None;
-                    }
-                    Some((doc.get(id)?.parent?, up + 1))
-                });
-                if let Some(parent) = matched {
-                    candidate = parent;
-                    break;
-                }
-                if index == 0 {
-                    return None;
-                }
-                candidate = (doc.get(candidate.0)?.parent?, candidate.1 + 1);
-            }
+            at = self.get(element.parent);
         }
-        Some(self.specificity)
+        None
     }
 }

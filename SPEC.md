@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.75 · 2026-12-30 · One Rust engine on Apple Silicon macOS**
+**Revision 1.76 · 2026-12-30 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1978,6 +1978,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.76 | 2026-12-30 | [Page appearance](docs/progress.md#page-appearance) covers modern CSS, vector drawings, layered backgrounds and WebP in the sealed renderer (M4, B06–B09, R02–R09, S03). |
 | 1.75 | 2026-12-30 | [Ordinary sites](docs/progress.md#ordinary-sites) load across hosts, encodings and unknown metadata under larger page limits (M4, F01–F04, R01, S03). |
 | 1.74 | 2026-12-29 | [Site search sheet](docs/progress.md#site-search-sheet) presents the destination in trusted chrome before input (M4, D01, B06–B09, P01, F02). |
 | 1.73.3 | 2026-12-29 | [Font setup cost](docs/progress.md#font-setup-cost) defers unused face tables under the same renderer ceiling (R07–R09, S03). |

@@ -1,6 +1,7 @@
 //! The caller owns the transport. Only bounded messages describe document work.
 #![forbid(unsafe_code)]
 mod discover;
+mod pictures;
 mod preamble;
 mod raster;
 mod sheets;

@@ -135,6 +135,8 @@ fn implied_midpoints_match_explicit_ones_across_contour_closure() {
 fn every_printable_latin_one_character_can_be_painted_in_a_run() {
     let font = Font::bundled().unwrap();
     let text: String = (' '..='~').chain('¡'..='ÿ').collect();
+    // A soft hyphen shows only where a line breaks at it, which none does.
+    let text = text.replace('\u{ad}', "");
     for px in [9., 17.25, 48., 96.] {
         let mask = font.rasterize(&text, px).unwrap();
         assert_eq!(mask.advance, font.measure(&text, px).unwrap());

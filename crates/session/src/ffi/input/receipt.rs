@@ -75,6 +75,8 @@ pub(super) unsafe fn decode(
         (BrokerRole::Fetch(Subresource::Image), 3) => MediaType::Png,
         (BrokerRole::Fetch(Subresource::Image), 4) => MediaType::Jpeg,
         (BrokerRole::Fetch(Subresource::Image), 5) => MediaType::Gif,
+        (BrokerRole::Fetch(Subresource::Image), 6) => MediaType::Svg,
+        (BrokerRole::Fetch(Subresource::Image), 7) => MediaType::Webp,
         _ => return Err(BrokerFailure::Lost),
     };
     if receipt.body_length > page::PACKET {
