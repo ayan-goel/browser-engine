@@ -1,6 +1,8 @@
 use super::{
+    offers,
     pictures::{Fit, source},
     sheets::Sheets,
+    weight,
 };
 use crate::{
     Discovery, Error, Failure, Grammar, Operation, PageFrame, PageScan, Phase, References, Resource,
@@ -12,6 +14,7 @@ use engine::{
 };
 use resources::Subresource;
 use std::{
+    borrow::Cow,
     cell::RefCell,
     collections::BTreeMap,
     io::{Read, Write},
@@ -77,7 +80,9 @@ fn references(
             (doc, Some(preamble))
         }
     };
-    let fit = preamble.is_some().then(|| Fit::new(view, html.len()));
+    let fit = preamble
+        .is_some()
+        .then(|| Fit::new(view, weight::page(&doc, html.len(), resources)));
     let names = RefCell::new(References::default());
     let kind = match phase {
         Phase::Sheets => Subresource::Style,
@@ -132,11 +137,14 @@ fn references(
         let node = doc.get(id).ok_or(Error::Malformed)?;
         let visible = parent_visible && styles.get(&id).is_none_or(|s| s.display != Display::None);
         if let NodeKind::Element { name, attributes } = &node.kind {
-            if visible
-                && name == "img"
-                && let Some(src) = source(attributes, fit)
-            {
-                record(src)?;
+            if visible && name == "img" {
+                let offers = match fit {
+                    Some(_) => offers::of(&doc, id, attributes, view)[0].clone(),
+                    None => vec![Cow::Borrowed(attributes)],
+                };
+                if let Some(src) = offers.iter().find_map(|offer| source(offer, fit)) {
+                    record(src)?;
+                }
             }
         }
         if visible

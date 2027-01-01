@@ -223,6 +223,15 @@ pub fn compute_for_view<'a>(
     resolve(doc, linked, policy, view.valid()).0
 }
 
+/// Whether a `media` attribute holds for a window of this size.
+pub fn media_holds(query: &str, (width, height): (f64, f64)) -> bool {
+    let view = View {
+        width,
+        height: Some(height),
+    };
+    cascade::holds(&token::stylesheet(query), view)
+}
+
 /// The width of a picture's place that its `sizes` attribute states, for a
 /// window of this size. HTML §4.8.4.2.2 uses the first condition that holds.
 pub fn stated_width(sizes: &str, view: (f64, f64)) -> f64 {

@@ -29,6 +29,9 @@ fn styles<'a>(
 ) -> (HashMap<NodeId, Computed>, bool) {
     let ids = elements(doc);
     let tree = Tree::new(doc, &ids);
+    let drawn = ink::inline(doc, &ids, policy);
+    // These texts live only as long as this pass.
+    let linked: Linked<'_, '_> = &|name| linked(name);
     let (mut sheets, has_media) = cascade::stylesheets(doc, &tree, &ids, linked, policy, view);
     let initial = Computed::default();
     let mut styles = HashMap::with_capacity_and_hasher(ids.len(), Default::default());
@@ -75,7 +78,7 @@ fn styles<'a>(
                         let mut part = declaration::defaults("", &PLAIN, None, None);
                         part.display = declaration::Choice::Initial;
                         let inline = attributes.get("style").filter(|_| !policy.block_attributes);
-                        let inline = inline.map_or("", String::as_str);
+                        let inline = drawn.get(&id).or(inline).map_or("", String::as_str);
                         sheets.apply(&tree, (spot, None), name, inline, &mut part, inherited);
                         if let Some(ink) = ink::part(&part, outer, rem) {
                             let mut style = Computed::default();
@@ -110,6 +113,7 @@ fn styles<'a>(
         } else {
             attributes.get("style").map_or("", String::as_str)
         };
+        let inline = drawn.get(&id).map_or(inline, String::as_str);
         let variables = sheets.apply(&tree, (spot, side), name, inline, &mut specified, inherited);
         let source = boxes.source(id, side, &mut specified);
         if side.is_some() && source.is_none() {

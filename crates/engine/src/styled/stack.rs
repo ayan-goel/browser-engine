@@ -48,8 +48,12 @@ impl<'a> Strata<'a> {
     }
 
     pub fn collect(&mut self, scene: &Scene, first: usize) {
-        for (at, item) in scene.items.iter().enumerate().skip(first) {
-            if let Paint::Stratum { node } = item.paint {
+        self.gather(scene, first..scene.items.len());
+    }
+
+    fn gather(&mut self, scene: &Scene, range: Range<usize>) {
+        for at in range {
+            if let Paint::Stratum { node } = scene.items[at].paint {
                 self.marks.push((at, node));
             }
         }
@@ -68,18 +72,27 @@ impl<'a> Strata<'a> {
         })
     }
 
-    /// Level and source position of a box as seen from outside `other`. A
-    /// raised box around it decides for everything it holds.
-    fn rank(&self, id: NodeId, other: NodeId) -> (i32, usize) {
-        let outer: Vec<_> = self.around(other).collect();
-        let owner = std::iter::once(id)
-            .chain(self.around(id))
-            .take_while(|id| !outer.contains(id))
-            .filter(|id| self.level(*id) > 0)
-            .last()
-            .unwrap_or(id);
+    /// Level and source position of the box that decides for `id`: the
+    /// outermost raised one around it, or `id` itself.
+    fn rank(&self, id: NodeId, raised: Option<NodeId>) -> (i32, usize) {
+        let owner = raised.unwrap_or(id);
         let order = self.order.get(&owner).copied().unwrap_or(0);
         (self.level(owner), order)
+    }
+
+    /// A box and everything around it. Each comes with the outermost raised
+    /// box below it, which decides for all that it holds.
+    fn chain(&self, id: NodeId) -> HashMap<NodeId, Option<NodeId>> {
+        let mut raised = None;
+        let ids = std::iter::once(id).chain(self.around(id));
+        ids.map(|id| {
+            let below = raised;
+            if self.level(id) > 0 {
+                raised = Some(id);
+            }
+            (id, below)
+        })
+        .collect()
     }
 
     /// Move the layer that starts at `first` beneath every marked box that
@@ -92,14 +105,36 @@ impl<'a> Strata<'a> {
             .filter(|r| r.width > 0. && r.height > 0.)
             .reduce(Rect::union);
         let Some(area) = area else { return };
-        let above = |&(at, node): &(usize, NodeId)| {
+        // A page has hundreds of layers and marks, so walk around this box
+        // once and around a mark only as far as the two have in common.
+        let own = self.chain(id);
+        let (mut above, mut floor) = (None::<usize>, 0);
+        for &(at, node) in &self.marks {
             let shared = scene.items[at].bounds.intersect(area);
-            shared.width > 0.
-                && shared.height > 0.
-                && !self.around(id).any(|outer| outer == node)
-                && self.rank(node, id) > self.rank(id, node)
-        };
-        let Some(at) = self.marks.iter().filter(|m| above(m)).map(|m| m.0).min() else {
+            if own.contains_key(&node) {
+                floor = floor.max(at);
+            } else if shared.width > 0. && shared.height > 0. {
+                let (mut raised, mut common) = (None, None);
+                for outer in std::iter::once(node).chain(self.around(node)) {
+                    if let Some(below) = own.get(&outer) {
+                        common = *below;
+                        break;
+                    }
+                    if self.level(outer) > 0 {
+                        raised = Some(outer);
+                    }
+                }
+                if self.rank(node, raised) > self.rank(id, common) {
+                    above = Some(above.map_or(at, |old| old.min(at)));
+                } else {
+                    floor = floor.max(at);
+                }
+            }
+        }
+        // A menu in the page header can rank above this layer and yet come
+        // before the photo beneath it. One list cannot satisfy both without
+        // moving the menu, and losing the text over the photo is worse.
+        let Some(at) = above.filter(|at| *at > floor) else {
             return self.collect(scene, first);
         };
         self.insert(
@@ -118,8 +153,13 @@ impl<'a> Strata<'a> {
             range.start += count;
             range.end += count;
         }
-        self.marks.clear();
-        self.collect(scene, 0);
+        // The moved layer's own marks are not known yet.
+        for (index, _) in &mut self.marks {
+            if *index >= at {
+                *index += count;
+            }
+        }
+        self.gather(scene, at..at + count);
     }
 }
 

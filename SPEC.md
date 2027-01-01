@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.89 · 2026-12-31 · One Rust engine on Apple Silicon macOS**
+**Revision 1.90 · 2026-12-31 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1978,6 +1978,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.90 | 2026-12-31 | [News fronts](docs/progress.md#news-fronts) show headlines over photos, and the Guardian opens (M4, R02–R09, F03, S03). |
 | 1.89 | 2026-12-31 | [Imported sheets](docs/progress.md#imported-sheets) give pages the rules behind `@import` (M4, R02, R05, B06, S03). |
 | 1.88 | 2026-12-31 | [Whole sheets and floats](docs/progress.md#whole-sheets-and-floats) complete the front pages of GitHub, ESPN and Amazon (M4, R02, R05–R06, S03). |
 | 1.87 | 2026-12-31 | [Renderer cost](docs/progress.md#renderer-cost) lets large news pages open within the same ceilings (M4, R02–R09, F03, S03). |

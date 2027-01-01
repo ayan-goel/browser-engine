@@ -3,8 +3,10 @@ pub(super) mod admission;
 mod regions;
 
 use super::{
+    offers,
     pictures::{Fit, Pictures},
     sheets::Sheets,
+    weight,
 };
 use crate::{
     Error, Failure, Grammar, Operation, PageFrame, PageRequest, RasterFrame, RasterRequest,
@@ -145,7 +147,12 @@ fn render(
 
     let mut painter = Painter::new().map_err(|_| Failure::Layout)?;
     let mut images = Images::default();
-    let mut pictures = Pictures::new(resources, preamble.as_ref(), html.len());
+    let weight = if page {
+        weight::page(&doc, html.len(), resources)
+    } else {
+        0
+    };
+    let mut pictures = Pictures::new(resources, preamble.as_ref(), weight);
     if page {
         css::attach(&mut styles, &mut images, &mut |images, name| {
             pictures.load(images, name)
@@ -177,7 +184,14 @@ fn render(
                 }
             }
         } else {
-            pictures.element(images, attributes, page.then(|| Fit::new(view, html.len())))?
+            let fit = page.then(|| Fit::new(view, weight));
+            if name == "img" && page {
+                let offers = offers::of(&doc, id, attributes, view);
+                let mut offers = offers.iter().flatten();
+                offers.find_map(|offer| pictures.element(images, offer, fit))?
+            } else {
+                pictures.element(images, attributes, fit)?
+            }
         };
         let (width, height) = images.size(index)?;
         let whole = |n: f64| n.round().clamp(1., 16_384.) as u32;

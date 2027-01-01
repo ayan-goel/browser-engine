@@ -105,3 +105,23 @@ fn a_box_sized_by_its_content_has_room_for_all_its_floats() {
         "<div style='float:left;background:red'><p style='float:left;margin:0'>ab</p>cde</div>";
     assert_eq!(fill(html, RED).width, 50.);
 }
+
+#[test]
+fn a_raised_menu_in_the_header_does_not_bury_a_caption_under_its_photo() {
+    // The menu ranks with its header above everything. It lies at the bottom
+    // of the page all the same, and what it holds reaches over the card.
+    let menu = "<div style='position:relative'><div style='position:relative;z-index:9;height:10px'>\
+        <div style='position:absolute;z-index:-1;top:0;width:100%;opacity:0'>\
+        <p style='position:relative;margin:0;height:60px'>Menu</p></div></div></div>";
+    let card = "<div style='position:relative;height:40px'>\
+        <div style='position:relative;height:40px;background:red'></div>\
+        <b style='position:absolute;inset:0;z-index:2;background:lime'></b></div>";
+    for html in [card.to_owned(), format!("{menu}{card}")] {
+        assert_eq!(pixels(&html, 20, 60)[30 * 20 + 10], [0, 255, 0]);
+    }
+    // Without such a conflict the higher box still covers the lower one.
+    let cover = "<div style='position:relative;height:40px'><b style='position:absolute;\
+        inset:0;z-index:2;background:lime'></b></div><div style='position:relative;z-index:3;\
+        height:40px;margin-top:-40px;background:red'></div>";
+    assert_eq!(pixels(cover, 20, 60)[30 * 20 + 10], [255, 0, 0]);
+}

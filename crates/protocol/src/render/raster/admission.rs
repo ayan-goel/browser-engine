@@ -6,11 +6,7 @@ const WORK: u64 = 256 * 1024;
 #[cfg(any(test, target_arch = "wasm32"))]
 /// What one pass can spend on a page and its pictures together, a little
 /// below its fuel.
-const PAGE_WORK: u64 = 5_600_000_000;
-#[cfg(any(test, target_arch = "wasm32"))]
-/// Fuel for parsing, styling and placing one byte of markup, measured on
-/// long articles and news pages.
-const MARKUP: u64 = 2_600;
+const PAGE_WORK: u64 = 5_200_000_000;
 
 pub(in crate::render) struct Admission {
     pixels: usize,
@@ -32,13 +28,12 @@ impl Admission {
     #[cfg(any(test, target_arch = "wasm32"))]
     /// A public page has far more pictures than a fixture and its own fuel.
     ///
-    /// Heavy markup leaves less for pictures. Without that, a long page used
+    /// A heavy page leaves less for pictures. Without that, a long page used
     /// its fuel up while decoding and showed nothing.
-    pub(in crate::render) fn page(markup: usize) -> Self {
-        let page = markup as u64 * MARKUP;
+    pub(in crate::render) fn page(weight: u64) -> Self {
         Self {
             work: PAGE_WORK
-                .saturating_sub(page)
+                .saturating_sub(weight)
                 .clamp(1_000_000_000, 3_500_000_000),
             cost: fuel,
             ..Self::default()
@@ -189,10 +184,10 @@ mod tests {
         // A photo of 1.8 million pixels, as one page delivered it.
         let photo = fuel(638_250, &Expansion::WebpPixels(1346 * 1360));
         assert!((2_900_000_000..3_400_000_000).contains(&photo));
-        assert!(Admission::page(20_000).work > photo);
-        assert!(Admission::page(1_800_000).work < photo);
+        assert!(Admission::page(300_000_000).work > photo);
+        assert!(Admission::page(4_500_000_000).work < photo);
         // Even the longest page can still show a few small pictures.
         let small = fuel(8_000, &Expansion::WebpPixels(252 * 252));
-        assert!(Admission::page(2 << 20).work > 10 * small);
+        assert!(Admission::page(u64::MAX).work > 10 * small);
     }
 }

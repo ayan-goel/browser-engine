@@ -9,6 +9,14 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## News fronts
+
+**2026-12-31 · Revision 1.90 · M4, R02–R09, F03, S03**
+
+Captions stay above their photos, pictures come from the `source` that fits,
+and the picture budget follows what a page really costs.
+[ADR 327](decisions/327-news-fronts.md) has the measurements behind it.
+
 ## Imported sheets
 
 **2026-12-31 · Revision 1.89 · M4, R02, R05, B06, S03**

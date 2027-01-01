@@ -1,10 +1,12 @@
 //! The caller owns the transport. Only bounded messages describe document work.
 #![forbid(unsafe_code)]
 mod discover;
+mod offers;
 mod pictures;
 mod preamble;
 mod raster;
 mod sheets;
+mod weight;
 use crate::{Error, Failure, Frame, Operation, Phase, Reply, Request, TextRun};
 use engine::{
     css,

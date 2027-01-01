@@ -19,14 +19,14 @@ pub(super) struct Fit {
 }
 
 impl Fit {
-    /// `markup` is the length of the page itself.
+    /// `weight` is the page's own cost in fuel.
     ///
     /// Between a plain and a dense display, since both scans and the raster
-    /// must name the same file and only the raster knows its density. Heavy
-    /// markup leaves fuel for few pixels, so there plain pictures that can
+    /// must name the same file and only the raster knows its density. A heavy
+    /// page leaves fuel for few pixels, so there plain pictures that can
     /// be shown are better than sharp ones that cannot.
-    pub fn new(size: (f64, f64), markup: usize) -> Self {
-        let density = if markup > 1_000_000 { 1. } else { 1.5 };
+    pub fn new(size: (f64, f64), weight: u64) -> Self {
+        let density = if weight > 3_000_000_000 { 1. } else { 1.5 };
         Self { size, density }
     }
 }
@@ -138,11 +138,11 @@ pub(super) struct Pictures<'a> {
 }
 
 impl<'a> Pictures<'a> {
-    /// `markup` is the length of the page itself.
+    /// `weight` is the page's own cost in fuel.
     pub fn new(
         resources: &'a BTreeMap<String, Resource>,
         preamble: Option<&'a Preamble>,
-        #[cfg_attr(not(target_arch = "wasm32"), expect(unused_variables))] markup: usize,
+        #[cfg_attr(not(target_arch = "wasm32"), expect(unused_variables))] weight: u64,
     ) -> Self {
         Self {
             resources,
@@ -151,7 +151,7 @@ impl<'a> Pictures<'a> {
             waiting: HashMap::default(),
             #[cfg(target_arch = "wasm32")]
             admission: match preamble {
-                Some(_) => admission::Admission::page(markup),
+                Some(_) => admission::Admission::page(weight),
                 None => Default::default(),
             },
         }
@@ -237,16 +237,16 @@ impl<'a> Pictures<'a> {
 #[cfg(test)]
 #[test]
 fn a_picture_is_found_where_pages_leave_its_address() {
-    let sized = |pairs: &[(&str, &str)], markup| {
+    let sized = |pairs: &[(&str, &str)], weight| {
         let attributes = pairs.iter().map(|&(k, v)| (k.into(), v.into())).collect();
-        source(&attributes, Some(Fit::new((900., 600.), markup))).map(str::to_owned)
+        source(&attributes, Some(Fit::new((900., 600.), weight))).map(str::to_owned)
     };
     let pick = |pairs| sized(pairs, 0);
-    // A page with heavy markup asks for plain pictures.
+    // A heavy page asks for plain pictures.
     let set = [("srcset", "c 3x, a 1x, b 2x")];
-    assert_eq!(sized(&set, 2_000_000).as_deref(), Some("a"));
+    assert_eq!(sized(&set, 3_500_000_000).as_deref(), Some("a"));
     let set = [("src", "b"), ("srcset", "a 1x, b 2x")];
-    assert_eq!(sized(&set, 2_000_000).as_deref(), Some("a"));
+    assert_eq!(sized(&set, 3_500_000_000).as_deref(), Some("a"));
     let empty = "data:image/gif;base64,R0";
     let wide = "s.jpg 300w, m.jpg 640w, l.jpg?a=1,2 1280w, x.jpg 2400w";
     for (pairs, expected) in [

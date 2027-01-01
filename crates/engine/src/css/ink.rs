@@ -1,11 +1,13 @@
 //! What page rules say about vector drawings. The drawing reads its own
 //! attributes, so a rule only has to arrive there in the same spelling.
 use super::{
-    Computed, Display,
+    Computed, Display, InlinePolicy,
     color::Color,
     declaration::{Choice, Specified},
     token::Token::{self, *},
 };
+use crate::html::{Document, NodeId, NodeKind};
+use crate::map::HashMap;
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -37,6 +39,39 @@ const WORDS: [&str; 4] = [
     "fill-rule",
     "clip-rule",
 ];
+
+/// Inline styles with the attributes that only the cascade can read, since
+/// the drawing knows no variables. Such an attribute should lose against a
+/// rule, but a page that writes one has no rule for the same part.
+pub(super) fn inline(
+    doc: &Document,
+    ids: &[NodeId],
+    policy: InlinePolicy,
+) -> HashMap<NodeId, String> {
+    let mut found = HashMap::default();
+    for &id in ids {
+        let attributes = match doc.get(id).map(|node| &node.kind) {
+            Some(NodeKind::Foreign { attributes, .. }) => attributes,
+            Some(NodeKind::Element { name, attributes }) if name == "svg" => attributes,
+            _ => continue,
+        };
+        let mut css = String::new();
+        for name in PAINTS {
+            if let Some(value) = attributes.get(name)
+                && value.trim_ascii_start().starts_with("var(")
+                && !value.contains([';', '{', '}'])
+            {
+                css += &format!("{name}:{value};");
+            }
+        }
+        if !css.is_empty() {
+            let style = attributes.get("style").filter(|_| !policy.block_attributes);
+            css += style.map_or("", String::as_str);
+            found.insert(id, css);
+        }
+    }
+    found
+}
 
 impl Property {
     pub fn parse(name: &str, tokens: &[Token<'_>]) -> Option<Self> {

@@ -223,7 +223,8 @@ fn variables_reach_every_text_property() {
 #[test]
 fn page_rules_reach_the_parts_of_a_drawing() {
     let html = "<style>.i{fill:currentColor;color:#f00}.i .b{fill:var(--c);stroke:none}</style>\
-        <p style='--c:#0f0'><svg class=i><path class=a /><path class=b /></svg></p>";
+        <p style='--c:#0f0'><svg class=i><path class=a /><path class=b />\
+        <path class=c fill='var(--c)' /></svg></p>";
     let doc = parse([html.as_bytes()], None).unwrap();
     let styles = css::compute(&doc, &|_| None);
     let ink = |wanted: &str| {
@@ -240,6 +241,7 @@ fn page_rules_reach_the_parts_of_a_drawing() {
     assert_eq!(ink("i").as_deref(), Some("fill:#ff0000ff;"));
     assert_eq!(ink("a"), None);
     assert_eq!(ink("b").as_deref(), Some("fill:#00ff00ff;stroke:none;"));
+    assert_eq!(ink("c").as_deref(), Some("fill:#00ff00ff;"));
 }
 
 #[test]

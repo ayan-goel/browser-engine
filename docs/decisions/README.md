@@ -307,6 +307,7 @@
 | [324 · Renderer cost](324-renderer-cost.md) | Ordinary sites | M4, R02–R09, F03, S03, cheaper decoding and styles, pictures within a budget |
 | [325 · Whole sheets and floats](325-whole-sheets.md) | Ordinary sites | M4, R02, R05–R06, S03, sheet allowance, intrinsic float widths, negative layers, inset paths |
 | [326 · Imported sheets](326-imported-sheets.md) | Ordinary sites | M4, R02, R05, B06, S03, `@import` in bounded rounds, large pictures dropped first |
+| [327 · News fronts](327-news-fronts.md) | Ordinary sites | M4, R02–R09, F03, S03, layer conflicts, page weight, `picture` sources |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
