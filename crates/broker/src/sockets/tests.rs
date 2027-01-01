@@ -32,7 +32,7 @@ fn elapsed<T>(work: impl FnOnce() -> T) -> (T, Duration) {
 
 /// Run one blocking step twice: to its own deadline, then with a stop raised
 /// partway through a much longer wait.
-fn deadline_and_stop(mut step: impl FnMut(Duration, &dyn Fn() -> bool) -> io::Result<()>) {
+fn deadline_and_stop(mut step: impl FnMut(Duration, &(dyn Fn() -> bool + Sync)) -> io::Result<()>) {
     let (result, time) = elapsed(|| step(SHORT, &never));
     assert_eq!(result.unwrap_err().kind(), ErrorKind::TimedOut);
     assert!((SHORT..SHORT + PROMPT).contains(&time), "{time:?}");

@@ -1,5 +1,6 @@
 //! What one pipe may carry. Both ends fix the contract before the first
 //! byte, so no message can choose weaker rules or another version.
+use super::wire::{AHEAD, URL_LIMIT};
 use super::{Delivery, Error, MediaType, Url};
 use resources::page;
 use std::time::Duration;
@@ -43,6 +44,26 @@ impl Contract {
             self.admit(url).is_ok() && (self == Self::Public || url.origin() == base.origin())
         })
         .ok_or(Error::Denied)
+    }
+
+    /// One request: the part it asks for and those that may begin early.
+    /// What does not fit is left out and only asked for in its turn.
+    pub fn announce(self, base: &Url, name: &str, later: &[&str]) -> String {
+        let mut names = name.to_owned();
+        if self == Self::Fixture {
+            return names;
+        }
+        for later in later.iter().take(AHEAD) {
+            let later = later.split('#').next().unwrap();
+            let fits = (1..=self.reference()).contains(&later.len())
+                && !later.contains('\n')
+                && names.len() + 1 + later.len() <= URL_LIMIT;
+            if fits && self.resolve(base, later).is_ok() {
+                names.push('\n');
+                names.push_str(later);
+            }
+        }
+        names
     }
 
     /// Characters that keep a name off the pipe before it is parsed. A

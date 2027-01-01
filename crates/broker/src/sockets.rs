@@ -1,11 +1,10 @@
 //! The outbound TCP adapter. It has no UDP path, so a raw DNS packet cannot
 //! leave this process beside the system resolver.
 use crate::Channel;
-use std::cell::RefCell;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 #[allow(unsafe_code)]
@@ -57,10 +56,13 @@ impl Authority {
 /// `stopped` is polled between bounded waits, so a stalled peer cannot delay
 /// a stop by more than one slice.
 pub(crate) struct Sockets<'a> {
-    authority: Authority,
-    stopped: &'a dyn Fn() -> bool,
-    parked: Rc<RefCell<Parked>>,
+    authority: Arc<Authority>,
+    stopped: &'a Stop<'a>,
+    parked: Arc<Mutex<Parked>>,
 }
+
+/// Several hops of one page may ask at once, each on a thread of its own.
+pub(crate) type Stop<'a> = dyn Fn() -> bool + Sync + 'a;
 
 /// Open connections between two requests. A number is never used twice.
 #[derive(Default)]
@@ -73,15 +75,25 @@ struct Parked {
 const PARKED: usize = 6;
 
 impl<'a> Sockets<'a> {
-    pub fn new(authority: Authority, stopped: &'a dyn Fn() -> bool) -> Self {
+    pub fn new(authority: Authority, stopped: &'a Stop<'a>) -> Self {
         Self {
-            authority,
+            authority: Arc::new(authority),
             stopped,
-            parked: Rc::default(),
+            parked: Arc::default(),
         }
     }
 
-    pub fn stopped(&self) -> &'a dyn Fn() -> bool {
+    /// The same authority and the same kept connections for another thread of
+    /// this child, which may have a reason of its own to stop.
+    pub fn share<'b>(&self, stopped: &'b Stop<'b>) -> Sockets<'b> {
+        Sockets {
+            authority: self.authority.clone(),
+            stopped,
+            parked: self.parked.clone(),
+        }
+    }
+
+    pub fn stopped(&self) -> &'a Stop<'a> {
         self.stopped
     }
 
@@ -109,7 +121,7 @@ impl<'a> Sockets<'a> {
     /// Take back a parked connection. It opened under the authority and
     /// still leads to the peer that the kernel named then.
     pub fn reopen(&mut self, id: u64) -> io::Result<Stream<'a>> {
-        let sockets = &mut self.parked.borrow_mut().sockets;
+        let sockets = &mut self.parked.lock().unwrap().sockets;
         let at = sockets.iter().position(|entry| entry.0 == id);
         let (_, socket, peer) = sockets.remove(at.ok_or(ErrorKind::NotConnected)?);
         Ok(Stream {
@@ -124,8 +136,8 @@ impl<'a> Sockets<'a> {
 pub(crate) struct Stream<'a> {
     socket: TcpStream,
     peer: SocketAddr,
-    stopped: &'a dyn Fn() -> bool,
-    parked: Rc<RefCell<Parked>>,
+    stopped: &'a Stop<'a>,
+    parked: Arc<Mutex<Parked>>,
 }
 
 impl Stream<'_> {
@@ -167,7 +179,7 @@ impl Channel for Stream<'_> {
     }
 
     fn park(self) -> Option<u64> {
-        let parked = &mut *self.parked.borrow_mut();
+        let parked = &mut *self.parked.lock().unwrap();
         parked.last += 1;
         if parked.sockets.len() == PARKED {
             parked.sockets.remove(0);

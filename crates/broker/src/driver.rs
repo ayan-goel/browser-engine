@@ -11,8 +11,31 @@ use transport::{Exchange, Idle};
 pub(super) const WAIT: Duration = Duration::from_secs(1);
 const DNS_LIMIT: usize = 4096;
 
-pub(super) struct Hop<'a> {
-    pub broker: &'a mut Broker,
+/// How a hop reaches the scheduler: its own, or one that hops share.
+pub(crate) trait Books {
+    fn with<T>(&mut self, act: impl FnOnce(&mut Broker) -> T) -> T;
+
+    /// Tick the clock and report every request that ran out of time. Read the
+    /// clock inside, so that two hops cannot report their times out of order.
+    fn advance(
+        &mut self,
+        elapsed: &dyn Fn() -> Duration,
+    ) -> Result<(Duration, Vec<Failure>), BrokerError> {
+        self.with(|broker| {
+            let now = elapsed();
+            Ok((now, broker.advance(now)?))
+        })
+    }
+}
+
+impl Books for &mut Broker {
+    fn with<T>(&mut self, act: impl FnOnce(&mut Broker) -> T) -> T {
+        act(self)
+    }
+}
+
+pub(super) struct Hop<'a, B> {
+    pub broker: B,
     pub ticket: Ticket,
     pub elapsed: &'a dyn Fn() -> Duration,
     pub cancelled: &'a AtomicBool,
@@ -21,7 +44,7 @@ pub(super) struct Hop<'a> {
     pub other_timeouts: Vec<Failure>,
 }
 
-impl Hop<'_> {
+impl<B: Books> Hop<'_, B> {
     pub fn run(
         &mut self,
         resolver: SocketAddr,
@@ -31,12 +54,17 @@ impl Hop<'_> {
     ) -> Result<Completion, Error> {
         // Claim the exact ticket before ticking. A stale redirect shares
         // its successor's request ID and could otherwise consume its timeout.
-        let queries = self.broker.questions(self.ticket, a, aaaa)?;
         // Release the broker borrow so clock ticks can retire both questions.
-        let questions = [queries.a().to_vec(), queries.aaaa().to_vec()];
+        let ticket = self.ticket;
+        let questions = self.broker.with(|broker| {
+            let queries = broker.questions(ticket, a, aaaa)?;
+            Ok::<_, BrokerError>([queries.a().to_vec(), queries.aaaa().to_vec()])
+        })?;
         let (a, aaaa) = self.resolve(io, resolver, questions)?;
         self.checkpoint()?;
-        let (exchange, hello) = Exchange::from_dns(self.broker, self.ticket, &a, &aaaa, trust)?;
+        let (exchange, hello) = self
+            .broker
+            .with(|broker| Exchange::from_dns(broker, ticket, &a, &aaaa, trust))?;
         let peer = exchange.peer();
         let stream = self.attempt(|wait| io.tcp(peer, wait))?;
         self.transfer(stream, exchange, &hello)
@@ -70,7 +98,7 @@ impl Hop<'_> {
                 Err(Error::Exchange(transport::Error::Stale))
             }
             Err(error) => Err(error),
-            Ok(kept) => Ok((exchange.eof(self.broker)?, kept)),
+            Ok(kept) => Ok((self.broker.with(|broker| exchange.eof(broker))?, kept)),
         }
     }
 
@@ -95,7 +123,9 @@ impl Hop<'_> {
                 }
                 return Ok(None);
             }
-            let outbound = exchange.feed(self.broker, &bytes[..n])?;
+            let outbound = self
+                .broker
+                .with(|broker| exchange.feed(broker, &bytes[..n]))?;
             if exchange.ended() {
                 // The peer may already be gone. Failing to say goodbye must
                 // not discard a message that arrived whole.
@@ -173,7 +203,8 @@ impl Hop<'_> {
         operation: impl FnOnce(Duration) -> io::Result<T>,
     ) -> Result<T, Error> {
         let start = self.checkpoint()?;
-        let wait = (self.wait)(self.broker, self.ticket)?;
+        let (wait, ticket) = (self.wait, self.ticket);
+        let wait = self.broker.with(|broker| wait(broker, ticket))?;
         let result = operation(wait);
         // Even a successful read arriving late cannot unlock a GET or
         // publish a response. Discard platform diagnostics with peer data.
@@ -184,11 +215,11 @@ impl Hop<'_> {
     }
 
     fn checkpoint(&mut self) -> Result<Duration, Error> {
-        let now = (self.elapsed)();
+        let (now, failures) = self.broker.advance(self.elapsed)?;
         let mut timeout = None;
         // Advancing a shared broker can expire siblings. Deliver their
         // failures exactly once, separately from this ticket's outcome.
-        for failure in self.broker.advance(now)? {
+        for failure in failures {
             if failure.request == self.ticket.request() {
                 timeout = Some(failure.error);
             } else {

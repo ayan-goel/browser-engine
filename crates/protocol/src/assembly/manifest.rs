@@ -101,6 +101,12 @@ impl Manifest {
         self.outstanding.front().map(String::as_str)
     }
 
+    /// What follows the next name, in order and at most `count` of them.
+    pub fn later_names(&self, count: usize) -> Vec<String> {
+        let later = self.outstanding.iter().skip(1);
+        later.take(count).cloned().collect()
+    }
+
     pub fn omit(&mut self, name: &str) -> Result<(), Error> {
         if self.next_name() != Some(name) {
             return Err(Error::Unauthorized);

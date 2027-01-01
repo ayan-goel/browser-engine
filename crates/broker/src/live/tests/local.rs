@@ -1,8 +1,10 @@
 //! One loopback listener standing in for a public server.
 use super::tls_peer::Peer;
 use super::{Authority, Channel, Duration, IpAddr, PUBLIC_PIN, PublicIo, SocketAddr, Sockets};
+use super::{Lend, Stop};
 use std::io::{self, Read, Write};
 use std::net::TcpListener;
+use std::sync::Mutex;
 use std::thread;
 
 const REPLY: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 2\r\n\r\nok";
@@ -16,6 +18,41 @@ pub struct Local<'a> {
     pub pins: Vec<SocketAddr>,
     /// Report the pin as the peer. Otherwise the kernel's answer stands.
     pub posing: bool,
+    pub seen: Option<&'a Mutex<Seen>>,
+}
+
+/// What every transfer of one child asked for.
+#[derive(Default)]
+pub struct Seen {
+    pub lookups: Vec<String>,
+    pub pins: Vec<SocketAddr>,
+}
+
+/// The same listener for a child that runs several transfers at once.
+pub struct Lent<'a> {
+    pub sockets: Sockets<'a>,
+    pub listener: SocketAddr,
+    pub answers: Vec<IpAddr>,
+    pub seen: Mutex<Seen>,
+}
+
+impl Lend for Lent<'_> {
+    type Io<'s>
+        = Local<'s>
+    where
+        Self: 's;
+
+    fn lend<'s>(&'s self, stopped: &'s Stop<'s>) -> Local<'s> {
+        Local {
+            sockets: self.sockets.share(stopped),
+            listener: self.listener,
+            answers: self.answers.clone(),
+            lookups: vec![],
+            pins: vec![],
+            posing: true,
+            seen: Some(&self.seen),
+        }
+    }
 }
 
 struct Posing<C>(C, Option<SocketAddr>);
@@ -42,23 +79,31 @@ impl<C: Channel> Channel for Posing<C> {
 impl PublicIo for Local<'_> {
     fn resolve(&mut self, host: &str, _wait: Duration) -> io::Result<Vec<IpAddr>> {
         self.lookups.push(host.into());
+        if let Some(seen) = self.seen {
+            seen.lock().unwrap().lookups.push(host.into());
+        }
         Ok(self.answers.clone())
     }
 
     fn tcp(&mut self, pinned: SocketAddr, wait: Duration) -> io::Result<impl Channel + '_> {
         self.pins.push(pinned);
+        if let Some(seen) = self.seen {
+            seen.lock().unwrap().pins.push(pinned);
+        }
         let stream = self.sockets.connect(self.listener, wait)?;
         Ok(Posing(stream, self.posing.then_some(pinned)))
     }
 
     fn reopen(&mut self, id: u64) -> io::Result<impl Channel + '_> {
         let stream = self.sockets.reopen(id)?;
-        let pinned = self.posing.then(|| self.pins[self.pins.len() - 1]);
+        let pinned = self
+            .posing
+            .then(|| SocketAddr::new(PUBLIC_PIN.parse().unwrap(), 443));
         Ok(Posing(stream, pinned))
     }
 }
 
-pub fn local<'a>(listener: &TcpListener, stopped: &'a dyn Fn() -> bool) -> Local<'a> {
+pub fn local<'a>(listener: &TcpListener, stopped: &'a (dyn Fn() -> bool + Sync)) -> Local<'a> {
     Local {
         sockets: Sockets::new(Authority::loopback(), stopped),
         listener: listener.local_addr().unwrap(),
@@ -66,6 +111,16 @@ pub fn local<'a>(listener: &TcpListener, stopped: &'a dyn Fn() -> bool) -> Local
         lookups: vec![],
         pins: vec![],
         posing: true,
+        seen: None,
+    }
+}
+
+pub fn lent<'a>(listener: &TcpListener, stopped: &'a (dyn Fn() -> bool + Sync)) -> Lent<'a> {
+    Lent {
+        sockets: Sockets::new(Authority::loopback(), stopped),
+        listener: listener.local_addr().unwrap(),
+        answers: vec![PUBLIC_PIN.parse().unwrap()],
+        seen: Mutex::default(),
     }
 }
 

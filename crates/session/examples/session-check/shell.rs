@@ -184,9 +184,11 @@ impl<'a> Shell<'a> {
                     1 => Subresource::Style,
                     _ => Subresource::Image,
                 };
-                let result =
-                    self.broker
-                        .fetch_next([TAB, document, operation], role, &effect.text, &go);
+                // Further lines only announce what follows.
+                let name = effect.text.split('\n').next().unwrap();
+                let result = self
+                    .broker
+                    .fetch_next([TAB, document, operation], role, name, &go);
                 Some(Reply::Broker(effect.clone(), result, 0))
             }
             2 | 4 => Some(Reply::Renderer(

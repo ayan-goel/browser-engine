@@ -44,7 +44,6 @@ enum BrokerLimits {
     static let sheet = 2 << 20
     static let script = 4 << 20
     static let parts: ClosedRange<UInt64> = 2...129
-    static let name = 2048
     static let exchange: UInt64 = 35_000_000_000
 
     static func valid(_ deadline: UInt64) -> Bool {
@@ -56,7 +55,7 @@ enum BrokerLimits {
                         _ role: UInt8, _ length: Int) -> Bool {
         guard tab > 0, document > 0 else { return false }
         if role == 0 { return operation == 1 && (1...url).contains(length) }
-        return (1...5).contains(role) && parts.contains(operation) && (1...name).contains(length)
+        return (1...5).contains(role) && parts.contains(operation) && (1...url).contains(length)
     }
 
     static func validReply(role: UInt8, status: UInt32, http: UInt16, media: UInt16,

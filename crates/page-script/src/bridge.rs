@@ -2,8 +2,9 @@
 use crate::address::resolve;
 use crate::files::{Files, source};
 use crate::markup;
+use crate::skip::skipped;
 use protocol::ScriptRequest;
-use resources::{MediaType, Subresource};
+use resources::{MediaType, Subresource, Url};
 use rquickjs::context::EvalOptions;
 use rquickjs::convert::List;
 use rquickjs::{Ctx, Exception, Function, Module, Object, Result, Value};
@@ -55,6 +56,12 @@ pub fn install<'js>(
         "media",
         Function::new(ctx.clone(), move |query: String| {
             engine::css::media_holds(&query, view)
+        })?,
+    )?;
+    host.set(
+        "skipped",
+        Function::new(ctx.clone(), |address: String| {
+            Url::parse(&address).is_ok_and(|url| skipped(url.origin().host()))
         })?,
     )?;
     let store = files.clone();

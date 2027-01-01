@@ -223,6 +223,8 @@ function close(ran) {
       n.localName === "script" ||
       (ran && n.localName === "noscript") ||
       n.localName === "template" ||
+      // A picture that only counts the visit would cost a fetch of its own.
+      (n.localName === "img" && host.skipped(host.file(n._a.get("src") || "") || "")) ||
       (n.localName === "link" && !/stylesheet|icon|canonical/.test(n._a.get("rel") || "")),
   ))
     if (el.parentNode) unlink(el);

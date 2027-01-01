@@ -102,7 +102,8 @@ int32_t session_render(void *session, uint64_t document, uint64_t operation,
 enum {
     EffectOpen = 1,     // Text is the URL for the broker.
     EffectScan = 2,     // Data is the request, for the script worker in mode 12.
-    EffectFetch = 3,    // Text is the reference, with a role.
+    EffectFetch = 3,    // Text is the reference, with a role. Further lines
+                        // name parts that follow. Pass the whole text on.
     EffectRaster = 4,   // Data is the renderer request.
     EffectCommit = 5,   // Text is the address, data the first frame's RGBA.
     EffectShow = 6,     // Data is another frame's RGBA.

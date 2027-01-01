@@ -62,8 +62,10 @@ impl Host {
         self.copy(3)
     }
 
+    /// The first line. Others only announce what will be fetched next.
     pub fn text(&self) -> String {
-        String::from_utf8(self.copy(1)).unwrap()
+        let text = String::from_utf8(self.copy(1)).unwrap();
+        text.split('\n').next().unwrap().to_owned()
     }
 
     fn copy(&self, part: u32) -> Vec<u8> {

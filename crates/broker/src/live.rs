@@ -1,11 +1,11 @@
 //! The production child: public HTTPS GET through the system resolver, real
 //! sockets and the reviewed Mozilla roots. Compiled into unit tests and the
 //! network-broker executable only. ADR 093 lists what activation still needs.
-use crate::driver::Hop;
+use crate::driver::{Books, Hop};
 use crate::ipc;
-use crate::sockets::{Authority, Sockets, poll};
+use crate::sockets::{Authority, Sockets, Stop, poll};
 use crate::{Channel, Error, Outcome, settle};
-use resources::broker::{Broker, Completion, Dispatch, Ticket};
+use resources::broker::{Broker, Completion, Ticket};
 use std::io::{self, BufRead, ErrorKind, Write};
 use std::net::{IpAddr, SocketAddr};
 use std::process::ExitCode;
@@ -21,6 +21,7 @@ compile_error!("The system evaluator belongs only to the standalone network work
 
 #[cfg(test)]
 mod browser;
+mod keep;
 mod lookup;
 #[cfg(browser_system)]
 mod system;
@@ -30,6 +31,8 @@ mod tests;
 mod trial;
 #[cfg(test)]
 mod update;
+
+use keep::{Closed, Kept, Lend};
 
 /// Printed on a refused launch. The build guard searches finished artifacts
 /// for these bytes, so keep them reachable from `main`.
@@ -48,40 +51,6 @@ pub(crate) trait PublicIo {
     }
 }
 
-/// No connection. This type has no value, so nothing can use it as one.
-pub(crate) enum Closed {}
-
-impl Channel for Closed {
-    fn peer_addr(&self) -> io::Result<SocketAddr> {
-        match *self {}
-    }
-    fn send(&mut self, _: &[u8], _: Duration) -> io::Result<usize> {
-        match *self {}
-    }
-    fn receive(&mut self, _: &mut [u8], _: Duration) -> io::Result<(usize, SocketAddr)> {
-        match *self {}
-    }
-}
-
-/// Connections that this page's child keeps between its requests. They end
-/// with the child, so no page, tab or later visit can share one.
-#[derive(Default)]
-pub(crate) struct Kept(Vec<(Idle, u64)>);
-
-impl PublicIo for Sockets<'_> {
-    fn resolve(&mut self, host: &str, wait: Duration) -> io::Result<Vec<IpAddr>> {
-        lookup::system(host, wait, self.stopped())
-    }
-
-    fn tcp(&mut self, pinned: SocketAddr, wait: Duration) -> io::Result<impl Channel + '_> {
-        self.connect(pinned, wait)
-    }
-
-    fn reopen(&mut self, id: u64) -> io::Result<impl Channel + '_> {
-        Sockets::reopen(self, id)
-    }
-}
-
 pub(crate) struct Clocks<'a> {
     pub wall: SystemTime,
     pub elapsed: &'a dyn Fn() -> Duration,
@@ -92,11 +61,11 @@ pub(crate) struct Clocks<'a> {
 /// build drops this path, so it cannot load a page outside its scope.
 #[cfg(any(test, not(all(feature = "trial-evidence", trial_evidence))))]
 pub(crate) fn drive(
-    broker: &mut Broker,
+    broker: impl Books,
     ticket: Ticket,
     clocks: Clocks<'_>,
     io: &mut impl PublicIo,
-    kept: Option<&mut Kept>,
+    kept: Option<&Kept>,
 ) -> Outcome {
     // Judge the clock first. A wrong clock must not even cause a lookup.
     let trust = tls::Moment::check(clocks.wall)
@@ -117,12 +86,12 @@ pub(crate) fn drive(
 }
 
 fn drive_with(
-    broker: &mut Broker,
+    broker: impl Books,
     ticket: Ticket,
     clocks: Clocks<'_>,
     io: &mut impl PublicIo,
     trust: Result<tls::Trust<'_>, Error>,
-    kept: Option<&mut Kept>,
+    kept: Option<&Kept>,
 ) -> Outcome {
     let mut hop = Hop {
         broker,
@@ -139,22 +108,24 @@ fn drive_with(
 }
 
 /// Without `kept`, a hop asks the server to close and keeps nothing.
-fn run(
-    hop: &mut Hop<'_>,
+fn run<B: Books>(
+    hop: &mut Hop<'_, B>,
     io: &mut impl PublicIo,
     trust: tls::Trust<'_>,
-    mut kept: Option<&mut Kept>,
+    kept: Option<&Kept>,
 ) -> Result<Completion, Error> {
-    let origin = hop.broker.unresolved_origin(hop.ticket)?.clone();
-    if let Some(kept) = &mut kept
-        && let Some(at) = kept.0.iter().position(|(idle, _)| idle.serves(&origin))
-    {
-        let (idle, id) = kept.0.remove(at);
+    let ticket = hop.ticket;
+    let origin = hop
+        .broker
+        .with(|broker| broker.unresolved_origin(ticket).cloned())?;
+    if let Some((kept, (idle, id))) = kept.and_then(|kept| Some((kept, kept.take(&origin)?))) {
         match again(hop, io, idle, id) {
-            Err(Error::Exchange(transport::Error::Stale)) => hop.broker.unpin(hop.ticket)?,
+            Err(Error::Exchange(transport::Error::Stale)) => {
+                hop.broker.with(|broker| broker.unpin(ticket))?;
+            }
             Err(error) => return Err(error),
             Ok((completion, next)) => {
-                kept.0.extend(next);
+                kept.put(next);
                 return Ok(completion);
             }
         }
@@ -170,7 +141,9 @@ fn run(
     if answers.is_empty() {
         return Err(Error::Lookup(ErrorKind::NotFound));
     }
-    let (mut exchange, hello) = Exchange::from_answers(hop.broker, hop.ticket, &answers, trust)?;
+    let (mut exchange, hello) = hop
+        .broker
+        .with(|broker| Exchange::from_answers(broker, ticket, &answers, trust))?;
     if kept.is_some() {
         exchange = exchange.keep();
     }
@@ -178,19 +151,22 @@ fn run(
     let stream = hop.attempt(|wait| io.tcp(peer, wait))?;
     let (completion, next) = hop.converse(stream, exchange, &hello)?;
     if let Some(kept) = kept {
-        kept.0.extend(next);
+        kept.put(next);
     }
     Ok(completion)
 }
 
 /// Ask over a kept connection.
-fn again(
-    hop: &mut Hop<'_>,
+fn again<B: Books>(
+    hop: &mut Hop<'_, B>,
     io: &mut impl PublicIo,
     idle: Idle,
     id: u64,
 ) -> Result<(Completion, Option<(Idle, u64)>), Error> {
-    let (exchange, request) = Exchange::resume(hop.broker, hop.ticket, idle)?;
+    let ticket = hop.ticket;
+    let (exchange, request) = hop
+        .broker
+        .with(|broker| Exchange::resume(broker, ticket, idle))?;
     let stream = hop
         .attempt(|_| io.reopen(id))
         .map_err(|error| match error {
@@ -201,28 +177,50 @@ fn again(
     hop.converse(stream, exchange, &request)
 }
 
+/// The ordinary child. Several parts of its page load at once, each on a
+/// thread of its own with a loan of the same sockets.
 #[cfg(any(test, not(all(feature = "trial-evidence", trial_evidence))))]
 fn serve(
-    ids: [u64; 2],
+    [tab, document]: [u64; 2],
     input: impl BufRead,
     output: impl Write,
-    stopped: &dyn Fn() -> bool,
+    stopped: &Stop<'_>,
     wall: fn() -> SystemTime,
-    io: &mut impl PublicIo,
+    sockets: &impl Lend,
 ) -> Result<(), ipc::Error> {
-    let mut kept = Kept::default();
-    serve_with(ids, input, output, stopped, wall, |broker, work, clocks| {
-        drive(broker, work.ticket, clocks, io, Some(&mut kept))
+    let kept = Kept::default();
+    ipc::serve_ahead(tab, document, input, output, |desk, work, start| {
+        // A transfer that began early has nobody to answer once the page is
+        // complete or its owner is gone.
+        let over = || stopped() || desk.over();
+        let cancelled = AtomicBool::new(false);
+        let elapsed = || {
+            cancelled.store(over(), Ordering::Relaxed);
+            start.elapsed()
+        };
+        let clocks = Clocks {
+            wall: wall(),
+            elapsed: &elapsed,
+            cancelled: &cancelled,
+        };
+        drive(
+            desk,
+            work.ticket,
+            clocks,
+            &mut sockets.lend(&over),
+            Some(&kept),
+        )
     })
 }
 
+#[cfg(any(test, feature = "trial-evidence"))]
 fn serve_with(
     [tab, document]: [u64; 2],
     input: impl BufRead,
     output: impl Write,
     stopped: &dyn Fn() -> bool,
     wall: fn() -> SystemTime,
-    mut hop: impl FnMut(&mut Broker, Dispatch, Clocks<'_>) -> Outcome,
+    mut hop: impl FnMut(&mut Broker, resources::broker::Dispatch, Clocks<'_>) -> Outcome,
 ) -> Result<(), ipc::Error> {
     ipc::serve_public(tab, document, input, output, |broker, work, start| {
         let cancelled = AtomicBool::new(false);
@@ -277,10 +275,11 @@ pub fn main(args: impl Iterator<Item = String>) -> ExitCode {
     };
     let stdin = io::stdin();
     let stopped = || poll::hung_up(&stdin);
+    #[cfg_attr(not(trial_evidence), expect(unused_mut))]
     let mut sockets = Sockets::new(authority, &stopped);
     let (input, output) = (stdin.lock(), io::stdout().lock());
     #[cfg(not(all(feature = "trial-evidence", trial_evidence)))]
-    let served = serve(ids, input, output, &stopped, SystemTime::now, &mut sockets);
+    let served = serve(ids, input, output, &stopped, SystemTime::now, &sockets);
     #[cfg(all(feature = "trial-evidence", trial_evidence))]
     let served = trial::serve(
         ids,

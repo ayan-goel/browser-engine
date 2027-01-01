@@ -28,3 +28,5 @@ by the next connection. The controlled drivers and the trial child still
 close after each response.
 
 [ADR 318](318-ordinary-sites.md) keeps its limits on time, size and count.
+
+[ADR 329](329-side-by-side.md) lets six requests of one page run at once.

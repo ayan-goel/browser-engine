@@ -87,7 +87,14 @@ impl Document {
         self.next += 1;
         let reply = match kind {
             None => self.client.navigate_with(self.id, name, budget),
-            Some(kind) => self.client.fetch_with(self.id, kind, name, budget),
+            Some(kind) => {
+                // The first line is the request. The others say what follows.
+                let mut names = name.split('\n');
+                let name = names.next().unwrap_or_default();
+                let later: Vec<_> = names.collect();
+                self.client
+                    .fetch_ahead(self.id, kind, name, &later, budget)
+            }
         }?;
         let url = reply.final_url.document_key().as_bytes();
         if reply.document != self.id
@@ -169,8 +176,7 @@ unsafe extern "C" fn broker_exchange(
     context: *mut c_void,
 ) -> ResultFields {
     let lost = ResultFields::failure(&Error::Malformed);
-    let cap = if role == 0 { 8192 } else { page::NAME };
-    if owner.is_null() || name.is_null() || output.is_null() || !(1..=cap).contains(&length) {
+    if owner.is_null() || name.is_null() || output.is_null() || !(1..=8192).contains(&length) {
         return lost;
     }
     // SAFETY: Bridge.h requires one live, exclusive handle on its serial
@@ -186,6 +192,10 @@ unsafe extern "C" fn broker_exchange(
     let Ok(text) = std::str::from_utf8(input) else {
         return lost;
     };
+    // A part is one line. Lines that announce others pass the same limit.
+    if role != 0 && text.split('\n').any(|name| name.len() > page::NAME) {
+        return lost;
+    }
     let stop = AtomicBool::new(false);
     let check = |partial| match poll(context, partial) {
         0 => LeaseState::Live,

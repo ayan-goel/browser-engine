@@ -3,7 +3,8 @@ const reports = [];
 // Without memory for one more object, whatever a page built is incomplete.
 let spent = false;
 function report(error) {
-  if (error && error.message === "out of memory") spent = true;
+  // The engine throws null when not even the error fits.
+  if (error === null || (error && error.message === "out of memory")) spent = true;
   const text = error && error.stack ? `${error}\n${error.stack}` : String(error);
   if (reports.length < 64) reports.push(text.slice(0, 600));
 }

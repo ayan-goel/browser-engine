@@ -4,6 +4,8 @@ use super::{Budget, Confirm, Contract, Delivery, Error, Process, Subresource, Ur
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
+mod end;
+
 /// Use a fresh tab number, the trusted program's path and a background thread.
 pub struct Tab {
     contract: Contract,
@@ -173,6 +175,19 @@ impl Tab {
         document: u64,
         kind: Subresource,
         reference: &str,
+        budget: Budget<'_>,
+    ) -> Result<Delivery, Error> {
+        self.fetch_ahead(document, kind, reference, &[], budget)
+    }
+
+    /// Fetch one part and say which ones will follow. The child may begin
+    /// those early. Each is still asked for, checked and counted in its turn.
+    pub fn fetch_ahead(
+        &mut self,
+        document: u64,
+        kind: Subresource,
+        reference: &str,
+        later: &[&str],
         mut budget: Budget<'_>,
     ) -> Result<Delivery, Error> {
         if document != self.last {
@@ -191,12 +206,14 @@ impl Tab {
         self.attempts += 1;
         let initial = self.contract.resolve(base, reference)?;
         let name = reference.split('#').next().unwrap();
-        if name.is_empty() {
+        // A line break separates names on the pipe.
+        if name.is_empty() || name.contains('\n') {
             return Err(Error::Denied);
         }
+        let names = self.contract.announce(base, name, later);
         let worker = self.worker.as_mut().ok_or(Error::Stale)?;
         worker.id = worker.id.next()?;
-        self.exchange(Some(kind), name, &initial, &mut budget)
+        self.exchange(Some(kind), &names, &initial, &mut budget)
     }
 
     #[cfg(test)]
@@ -230,71 +247,6 @@ impl Tab {
             }
             Err(error) if kind.is_some() && error.local_to(self.contract) => Err(error),
             Err(error) => Err(self.retire(error)),
-        }
-    }
-
-    fn retire(&mut self, operation: Error) -> Error {
-        match self.cleanup() {
-            Ok(()) => operation,
-            Err(failure) => Error::Cleanup {
-                operation: Some(Box::new(operation)),
-                failure,
-            },
-        }
-    }
-
-    pub fn close(&mut self) -> Result<(), Error> {
-        self.cleanup().map_err(|failure| Error::Cleanup {
-            operation: None,
-            failure,
-        })
-    }
-
-    fn cleanup(&mut self) -> Result<(), super::Cleanup> {
-        // INVARIANT: Revoke all fetch authority before the first wait.
-        // Keep the pipes until shutdown to avoid inducing a spurious SIGPIPE,
-        // then discard both even if a later close must finish the wait.
-        self.base = None;
-        self.style_blocks = None;
-        let _pipes = self.worker.take().map(|worker| {
-            // Replacement already spent the next generation. Keep the
-            // retiring worker's identity through delayed cleanup.
-            self.child_document = worker.id.document;
-            self.pending = Some(worker.child.process);
-            (worker.child.input, worker.child.output)
-        });
-        let Some(process) = &mut self.pending else {
-            return Ok(());
-        };
-        let result = process.terminate();
-        if process.reaped() {
-            self.terminal = process.terminal();
-            // INVARIANT: A slot returns only on this worker's own final
-            // status and usage. Without usage it stays charged for good.
-            if self.terminal.is_some() {
-                self.pending = None;
-            }
-        }
-        result
-    }
-
-    /// Last child's checked measurements, until the next launch on this tab.
-    /// The document must match even when a failed replacement spent a newer ID.
-    pub fn terminal(&self, document: u64) -> Option<super::Terminal> {
-        self.terminal.filter(|_| self.child_document == document)
-    }
-
-    pub(crate) fn occupied(&self) -> bool {
-        self.worker.is_some() || self.pending.is_some()
-    }
-}
-
-impl Drop for Tab {
-    fn drop(&mut self) {
-        if let Err(failure) = self.cleanup()
-            && self.pending.is_none()
-        {
-            failure.report_on_drop();
         }
     }
 }

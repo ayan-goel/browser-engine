@@ -157,9 +157,20 @@ impl Rules {
                 document.kept = false;
                 document.running.insert((false, ticket.operation));
             }
-            Effect::Fetch { ticket, role, name } => {
-                let wanted = (*role == Subresource::Style, name.clone());
+            Effect::Fetch {
+                ticket,
+                role,
+                name,
+                later,
+            } => {
+                let style = *role == Subresource::Style;
+                let wanted = (style, name.clone());
                 let document = self.live_mut(ticket.document);
+                // Nothing may be announced that a scan did not name.
+                for name in later {
+                    let named = (style, name.clone());
+                    assert!(document.admitted.contains(&named) && *name != wanted.1);
+                }
                 let index = document.admitted.iter().position(|n| *n == wanted);
                 document
                     .admitted

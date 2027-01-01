@@ -89,7 +89,8 @@ final class LiveHub {
         }
         #endif
         #if LIVE_PATH_CHECKS
-        let text = String(decoding: effect.text, as: UTF8.self)
+        // Later lines only announce what will be asked for next.
+        let text = String(decoding: effect.text.prefix { $0 != 10 }, as: UTF8.self)
         if step.kind == EffectOpen { opened.append(text) } else { fetched.append(text) }
         #endif
         if step.kind == EffectOpen {

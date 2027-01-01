@@ -8,7 +8,7 @@ pub mod ipc;
 pub mod security;
 
 pub use channel::{Channel, ControlledIo};
-use driver::Hop;
+use driver::{Books, Hop};
 use resources::broker::{Broker, BrokerError, Completion, Failure, Ticket};
 use std::io::ErrorKind;
 use std::net::SocketAddr;
@@ -101,14 +101,15 @@ fn run(
     settle(hop, result)
 }
 
-fn settle(hop: Hop<'_>, result: Result<Completion, Error>) -> Outcome {
+fn settle<B: Books>(mut hop: Hop<'_, B>, result: Result<Completion, Error>) -> Outcome {
     match result {
         // A duplicate driver never acquired the ticket. Leave its owner intact.
         Ok(_) | Err(Error::Broker(BrokerError::AlreadyPinned | BrokerError::Resolving)) => {}
         Err(_) => {
             // INVARIANT: Retire by exact hop. A timeout or protocol error can
             // already have retired it, and a replacement must remain untouched.
-            let _ = hop.broker.transport_failed(hop.ticket);
+            let ticket = hop.ticket;
+            let _ = hop.broker.with(|broker| broker.transport_failed(ticket));
         }
     }
     Outcome {

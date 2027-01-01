@@ -77,7 +77,7 @@ impl Page<'_> {
             clocks(&Duration::default, &stop),
             &mut self.io,
             Ok(tls::Trust::Explicit(&self.root)),
-            Some(&mut self.kept),
+            Some(&self.kept),
         );
         match outcome.result? {
             Completion::Loaded(part) => Ok(part.body),

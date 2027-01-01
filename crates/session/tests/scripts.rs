@@ -93,6 +93,8 @@ fn files_come_between_runs_and_the_last_document_is_drawn() {
     assert_eq!((&first.address[..], first.width), ("https://a.test/x", 400));
     let opened = first.opened;
     load.needs(&[SCRIPT, DATA]);
+    // Data is another kind of request, so the first one cannot announce it.
+    assert!(matches!(&load.effects[..], [Effect::Fetch { later, .. }] if later.is_empty()));
     let asked = load.fetch(|name| match name {
         "https://a.test/a.js" => code(name),
         _ => Err(BrokerFailure::Status(500)),

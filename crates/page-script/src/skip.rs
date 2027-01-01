@@ -35,6 +35,7 @@ const HOSTS: &[&str] = &[
     "newrelic.com",
     "nr-data.net",
     "omtrdc.net",
+    "ophan.theguardian.com",
     "onetrust.com",
     "optimizely.com",
     "outbrain.com",

@@ -5,6 +5,9 @@ use std::io::{Read, Write};
 /// As many parts as one page may name (`protocol::Grammar`).
 pub(super) const ATTEMPTS: u64 = 128;
 pub(super) const URL_LIMIT: usize = 8192;
+/// Names of later parts that one request may carry. With its own that makes
+/// six transfers, as many as browsers open to one site over HTTP/1.1.
+pub const AHEAD: usize = 5;
 
 #[derive(Clone, Copy)]
 pub(super) struct Id {
@@ -67,17 +70,27 @@ impl Id {
         ))
     }
 
-    fn check_request(self, kind: Option<Subresource>, len: usize) -> Result<(), Error> {
+    fn check_request(self, kind: Option<Subresource>, text: &str) -> Result<(), Error> {
         if (self.sequence == 1) != kind.is_none() {
             return Err(Error::Malformed);
         }
+        // INVARIANT: The first name alone is what this request asks for. The
+        // others only say what will follow, so they are held to one total.
         let cap = if kind.is_none() {
             URL_LIMIT
         } else {
             self.contract.reference()
         };
-        if !(1..=cap).contains(&len) {
+        let mut names = text.split('\n');
+        let fits = names
+            .next()
+            .is_some_and(|name| (1..=cap).contains(&name.len()));
+        if !fits || text.len() > URL_LIMIT {
             return Err(Error::Limit);
+        }
+        let later = names.count();
+        if later > 0 && (kind.is_none() || self.contract != Contract::Public || later > AHEAD) {
+            return Err(Error::Malformed);
         }
         Ok(())
     }
@@ -88,7 +101,7 @@ impl Id {
         kind: Option<Subresource>,
         name: &str,
     ) -> Result<(), Error> {
-        self.check_request(kind, name.len())?;
+        self.check_request(kind, name)?;
         let tag = match kind {
             None => 1,
             Some(Subresource::Style) => 2,
@@ -120,12 +133,14 @@ impl Id {
             6 if self.contract == Contract::Public => Some(Subresource::Data),
             _ => return Err(Error::Malformed),
         };
-        self.check_request(kind, length)?;
+        // Bound the allocation before the text can be checked.
+        if length > URL_LIMIT {
+            return Err(Error::Limit);
+        }
         let mut bytes = vec![0; length];
         input.read_exact(&mut bytes)?;
-        Ok((
-            kind,
-            String::from_utf8(bytes).map_err(|_| Error::Malformed)?,
-        ))
+        let text = String::from_utf8(bytes).map_err(|_| Error::Malformed)?;
+        self.check_request(kind, &text)?;
+        Ok((kind, text))
     }
 }

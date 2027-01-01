@@ -307,6 +307,7 @@
 | [324 · Renderer cost](324-renderer-cost.md) | Ordinary sites | M4, R02–R09, F03, S03, cheaper decoding and styles, pictures within a budget |
 | [325 · Whole sheets and floats](325-whole-sheets.md) | Ordinary sites | M4, R02, R05–R06, S03, sheet allowance, intrinsic float widths, negative layers, inset paths |
 | [326 · Imported sheets](326-imported-sheets.md) | Ordinary sites | M4, R02, R05, B06, S03, `@import` in bounded rounds, large pictures dropped first |
+| [329 · Side by side](329-side-by-side.md) | Ordinary sites | M4, N01–N05, F01–F03, S01–S04, announced parts, six transfers, one scheduler |
 | [328 · Page scripts](328-page-scripts.md) | Ordinary sites | M4, M5, F01–F04, J01–J03, S01–S04, V01–V04, script worker, same-site data, whole-run tasks |
 | [327 · News fronts](327-news-fronts.md) | Ordinary sites | M4, R02–R09, F03, S03, layer conflicts, page weight, `picture` sources |
 

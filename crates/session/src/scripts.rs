@@ -165,6 +165,14 @@ impl Scripts {
             },
             role,
             name,
+            later: self
+                .queue
+                .iter()
+                .skip(1)
+                .filter(|(other, _)| *other == role)
+                .take(crate::gather::AHEAD)
+                .map(|(_, name)| name.clone())
+                .collect(),
         })
     }
 

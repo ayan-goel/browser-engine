@@ -103,7 +103,12 @@ fn describe(effect: Effect, packet: Vec<u8>) -> (Record, Current) {
             record.mode = wire::SCRIPT_MODE;
             (record.width, record.height) = (request.width, request.height);
         }
-        Effect::Fetch { ticket, role, name } => {
+        Effect::Fetch {
+            ticket,
+            role,
+            mut name,
+            later,
+        } => {
             record.kind = 3;
             (record.document, record.operation) = (ticket.document, ticket.operation);
             record.role = match role {
@@ -113,6 +118,13 @@ fn describe(effect: Effect, packet: Vec<u8>) -> (Record, Current) {
                 Subresource::Code => 4,
                 Subresource::Data => 5,
             };
+            for later in later {
+                // What does not fit is only asked for later.
+                if name.len() + 1 + later.len() <= super::input::MAX_URL {
+                    name.push('\n');
+                    name.push_str(&later);
+                }
+            }
             current.text = name;
         }
         Effect::Raster { ticket, band, .. } => {

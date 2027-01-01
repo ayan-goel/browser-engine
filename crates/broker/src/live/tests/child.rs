@@ -1,4 +1,5 @@
 //! The child's private pipe with synthetic lookups.
+use super::local::{Lent, lent};
 use super::*;
 
 const DENIED: u8 = 0x40 | 9;
@@ -19,25 +20,20 @@ fn frame(target: &str) -> Vec<u8> {
 fn ask(target: &str, answers: &[&str], wall: fn() -> SystemTime) -> (u8, Vec<String>) {
     let listener = listen();
     listener.set_nonblocking(true).unwrap();
-    let mut io = local(&listener, &|| false);
-    io.answers = answers.iter().map(|a| a.parse().unwrap()).collect();
+    let io = Lent {
+        answers: answers.iter().map(|a| a.parse().unwrap()).collect(),
+        ..lent(&listener, &|| false)
+    };
     let mut output = Vec::new();
     let input = frame(target);
-    serve(
-        [7, 3],
-        input.as_slice(),
-        &mut output,
-        &|| false,
-        wall,
-        &mut io,
-    )
-    .unwrap();
-    assert!(io.pins.is_empty());
+    serve([7, 3], input.as_slice(), &mut output, &|| false, wall, &io).unwrap();
+    let seen = io.seen.into_inner().unwrap();
+    assert!(seen.pins.is_empty());
     assert!(listener.accept().is_err());
     assert_eq!(output.len(), 32);
     assert_eq!(output[4..28], input[4..28]);
     assert_eq!(output[28..], [0; 4]);
-    (output[3], io.lookups)
+    (output[3], seen.lookups)
 }
 
 #[test]
@@ -70,21 +66,14 @@ fn a_query_is_admitted_and_local_answers_or_a_bad_clock_still_fail() {
 #[test]
 fn a_vanished_owner_stops_the_child_before_any_lookup() {
     let listener = listen();
-    let mut io = local(&listener, &|| true);
+    let io = lent(&listener, &|| true);
     let mut output = Vec::new();
     let input = frame("https://example.org/");
     let gone = || true;
-    serve(
-        [7, 3],
-        input.as_slice(),
-        &mut output,
-        &gone,
-        plausible,
-        &mut io,
-    )
-    .unwrap();
+    serve([7, 3], input.as_slice(), &mut output, &gone, plausible, &io).unwrap();
     assert_eq!(output[3], 0x40 | 13);
-    assert!(io.lookups.is_empty() && io.pins.is_empty());
+    let seen = io.seen.into_inner().unwrap();
+    assert!(seen.lookups.is_empty() && seen.pins.is_empty());
 }
 
 #[test]

@@ -1904,7 +1904,7 @@ scripts and malformed messages end in a killed or exited, reaped worker.
 | macOS fixture worker (v1–v4) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
 | macOS broker child | 3 CPU seconds and 256 MiB resident memory per document, no file growth |
 | Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
-| Public broker IPC v3 | As v2, with 35 s per navigation, any named HTTPS origin and queries, 2,048-byte references and 128 attempts. 2 MiB HTML, 2 MiB CSS per reply and 12 MiB total delivered bodies. Omit one part above its ceiling |
+| Public broker IPC v3 | As v2, with up to 5 later parts named in a request and at most 6 transfers at once, 35 s per navigation, any named HTTPS origin and queries, 2,048-byte references and 128 attempts. 2 MiB HTML, 2 MiB CSS per reply and 12 MiB total delivered bodies. Omit one part above its ceiling |
 | Inline script opening study | readiness, opening and frame headers of 40 bytes each, 1–65,536 HTML bytes, 1–2,048 device px per axis and integral scale 1–3, 16 MiB RGBA, 2 s wall, 60 CPU s and 256 MiB peak resident memory per run, one document per pipe |
 | Local file | one file of 1–262,144 UTF-8 bytes, 1–2,048 device px per axis and 16 MiB RGBA per frame, offset and content height up to 1,048,576 px, 64 bytes of typed text per event, 2 s wall per operation, 60 CPU s and 256 MiB peak resident memory per run, one run at a time, plus the script row |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
@@ -1987,6 +1987,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.92 | 2027-01-01 | [Parts side by side](docs/progress.md#parts-side-by-side) load six files of a page at once (M4, N01–N05, F01–F03, S01–S04). |
 | 1.91 | 2026-12-31 | [Scripts on public pages](docs/progress.md#scripts-on-public-pages) run in their own sealed worker before a page is drawn (M4, M5, F01–F04, J01–J03, S01–S04, V01–V04). |
 | 1.90 | 2026-12-31 | [News fronts](docs/progress.md#news-fronts) show headlines over photos, and the Guardian opens (M4, R02–R09, F03, S03). |
 | 1.89 | 2026-12-31 | [Imported sheets](docs/progress.md#imported-sheets) give pages the rules behind `@import` (M4, R02, R05, B06, S03). |

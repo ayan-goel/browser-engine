@@ -76,6 +76,21 @@ fn a_page_that_reads_without_its_scripts_waits_for_few_of_them() {
 }
 
 #[test]
+fn pictures_that_only_count_visits_are_left_out() {
+    let html = "<p>Seen<img src=a.png><script>\
+        const pixel = document.createElement('img');\
+        pixel.src = 'https://sb.scorecardresearch.com/p?c1=2'; document.body.append(pixel);</script>";
+    let ScriptReply::Document(html) = reply(&page(html.into())) else {
+        panic!("no document")
+    };
+    let html = String::from_utf8(html).unwrap();
+    assert!(
+        html.contains("a.png") && !html.contains("scorecard"),
+        "{html}"
+    );
+}
+
+#[test]
 fn a_robot_check_keeps_its_own_message() {
     let html = "<p>Checking</p><script>window._cf_chl_opt = {}; document.body.innerHTML = '<p>Another text'</script>";
     assert_eq!(reply(&page(html.into())), ScriptReply::Unchanged);

@@ -1,5 +1,8 @@
 //! Offline broker protocol. Only the trusted harness may choose the child
 //! executable and assign tab and document identities.
+mod ahead;
+#[cfg(test)]
+mod ahead_tests;
 #[cfg(test)]
 mod budget_tests;
 mod child;
@@ -32,6 +35,7 @@ mod weight_tests;
 mod wire;
 mod worker;
 
+pub use ahead::{Desk, serve_ahead};
 pub use child::{serve, serve_public};
 pub(crate) use contract::Contract;
 pub use host::Tab;

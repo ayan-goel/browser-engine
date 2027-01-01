@@ -112,7 +112,7 @@ fn restrictions(shell: &mut Shell) {
         let names = effects
             .iter()
             .filter(|e| e.record.kind == 3)
-            .map(|e| e.text.as_str());
+            .map(|e| e.text.split('\n').next().unwrap());
         assert_eq!(names.collect::<Vec<_>>(), expected);
         let rgb = match bits {
             0 | 1 => [0, 0, 255],

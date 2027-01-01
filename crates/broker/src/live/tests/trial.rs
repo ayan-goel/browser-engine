@@ -3,6 +3,7 @@
 use super::super::trial::{Scope, serve};
 use super::*;
 use resources::Subresource;
+use resources::broker::Dispatch;
 use std::cell::Cell;
 
 const DENIED: u8 = 0x40 | 9;

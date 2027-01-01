@@ -6,6 +6,8 @@ use resources::{Get, MediaType, Subresource, Url};
 
 /// Calls after the one that opens a document. The broker has the same limit.
 const ATTEMPTS: u64 = 128;
+/// Parts that one fetch announces. The broker begins no more than this early.
+pub(crate) const AHEAD: usize = 5;
 
 /// Both discovery passes and their fetches, one operation at a time.
 pub(crate) struct Gather {
@@ -222,10 +224,17 @@ impl Gather {
             }
             self.sequence += 1;
             self.waiting = Waiting::Resource;
+            // A sheet that is here already is never asked for, so it must not
+            // be announced either. Only the first round of sheets has any.
+            let later = match self.sheets.is_empty() {
+                true => self.assembly.later_names(AHEAD),
+                false => vec![],
+            };
             out.push(Effect::Fetch {
                 ticket: self.ticket(self.sequence),
                 role,
                 name,
+                later,
             });
             return Ok(true);
         }

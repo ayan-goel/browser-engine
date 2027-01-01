@@ -184,6 +184,9 @@ pub enum Effect {
         ticket: Ticket,
         role: Subresource,
         name: String,
+        /// Parts of the same kind that follow. They may begin early, and each
+        /// one is still asked for in its turn.
+        later: Vec<String>,
     },
     Raster {
         ticket: Ticket,

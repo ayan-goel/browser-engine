@@ -7,7 +7,7 @@ use super::{INVALID, Session};
 use crate::{Event, Reason, Scale, Ticket, Viewport, wire};
 use std::slice;
 
-const MAX_URL: usize = 8192;
+pub(super) const MAX_URL: usize = 8192;
 
 /// Borrow caller bytes for one call. Refuse the length before touching them.
 ///

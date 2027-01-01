@@ -10,6 +10,14 @@ Distribution remains disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Parts side by side
+
+**2027-01-01 · Revision 1.92 · M4, N01–N05, F01–F03, S01–S04**
+
+A page's files now load six at a time. The Guardian's 120 pictures took 28 of
+its 35 seconds on a home connection, one after another. Every file still
+passes the same checks, as [ADR 329](decisions/329-side-by-side.md) records.
+
 ## Scripts on public pages
 
 **2026-12-31 · Revision 1.91 · M4, M5, F01–F04, J01–J03, S01–S04, V01–V04**

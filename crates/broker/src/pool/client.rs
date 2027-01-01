@@ -91,13 +91,27 @@ impl Client<'_> {
         target: &str,
         budget: Budget<'_>,
     ) -> Result<Delivery, Error> {
+        self.fetch_ahead(document, role, target, &[], budget)
+    }
+
+    /// As [crate::ipc::Tab::fetch_ahead].
+    pub fn fetch_ahead(
+        &mut self,
+        document: u64,
+        role: Subresource,
+        target: &str,
+        later: &[&str],
+        budget: Budget<'_>,
+    ) -> Result<Delivery, Error> {
         let Some((active, _)) = &self.current else {
             return Err(Error::Stale);
         };
         if *active != document {
             return Err(Error::Stale);
         }
-        let result = self.channel.fetch_with(document, role, target, budget);
+        let result = self
+            .channel
+            .fetch_ahead(document, role, target, later, budget);
         self.release_after(result.as_ref().err());
         result
     }

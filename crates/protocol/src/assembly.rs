@@ -128,6 +128,11 @@ impl PageAssembly {
         self.manifest.next_name()
     }
 
+    /// Only an announcement. Each of them is admitted in its own turn.
+    pub fn later_names(&self, count: usize) -> Vec<String> {
+        self.manifest.later_names(count)
+    }
+
     pub fn omit(&mut self, name: &str) -> Result<(), Error> {
         self.manifest.omit(name)
     }

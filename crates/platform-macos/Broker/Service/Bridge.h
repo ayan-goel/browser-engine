@@ -5,7 +5,7 @@
 
 // A serial owner must consume each handle once with broker_release.
 // The poll callback and both byte ranges are borrowed only for the call.
-// The output buffer must hold 8192 + 1048576 bytes, URL first.
+// The output buffer must hold 8192 + 12582912 bytes, URL first.
 typedef struct BrokerDocument BrokerDocument;
 typedef struct {
     uint32_t status;
@@ -18,6 +18,8 @@ typedef struct {
 // waits, paused, until confirm accepts the process with that number.
 bool broker_configure(const char *executable, bool (*confirm)(int32_t));
 BrokerDocument *broker_document(uint64_t tab, uint64_t document);
+// For a part the name is one line of up to 2048 bytes. Further lines may
+// name parts that follow it, all within 8192 bytes.
 BrokerResult broker_exchange(BrokerDocument *owner, uint64_t operation, uint8_t role,
                              const uint8_t *name, size_t length, uint8_t *output,
                              int32_t (*poll)(void *, bool), void *context);
