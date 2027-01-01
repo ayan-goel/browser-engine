@@ -108,13 +108,22 @@ impl Packet {
         &self.0
     }
 
-    /// Leave the pictures out of every later frame. False if there are none.
+    /// Leave pictures out of every later frame: the large ones first, which
+    /// keeps a logo, and then all. False if there are none.
     pub(crate) fn drop_pictures(&mut self) -> bool {
-        let before = self.0.resources.len();
-        self.0
-            .resources
-            .retain(|_, part| !matches!(part, protocol::Resource::Image(_)));
-        self.0.resources.len() < before
+        const LARGE: usize = 64 << 10;
+        let resources = &mut self.0.resources;
+        let before = resources.len();
+        for limit in [LARGE, 0] {
+            resources.retain(|_, part| match part {
+                protocol::Resource::Image(bytes) => bytes.len() < limit,
+                _ => true,
+            });
+            if resources.len() < before {
+                return true;
+            }
+        }
+        false
     }
 }
 
@@ -222,4 +231,32 @@ pub(crate) fn label(url: &Url) -> String {
     let target = url.request_target();
     let path = target.split_once('?').map_or(target, |(path, _)| path);
     format!("{}{path}", url.origin())
+}
+
+#[cfg(test)]
+#[test]
+fn small_pictures_outlast_large_ones() {
+    use protocol::{Resource, Window};
+    let window = Window {
+        width: 1,
+        height: 1,
+        offset: 0,
+    };
+    let image = |size| Resource::Image(vec![0; size]);
+    let mut packet = Packet(PageRequest {
+        window,
+        style_blocks: 0,
+        html: vec![],
+        resources: [
+            ("logo".into(), image(4 << 10)),
+            ("photo".into(), image(64 << 10)),
+            ("sheet".into(), Resource::Sheet("p{}".repeat(1 << 16))),
+        ]
+        .into(),
+    });
+    for kept in [&["logo", "sheet"][..], &["sheet"]] {
+        assert!(packet.drop_pictures());
+        assert_eq!(packet.0.resources.keys().collect::<Vec<_>>(), kept);
+    }
+    assert!(!packet.drop_pictures());
 }

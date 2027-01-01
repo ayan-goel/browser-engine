@@ -1,16 +1,23 @@
-use super::{Rule, Rules, UNLAYERED, media, supports};
+use super::{
+    Rule, Rules, UNLAYERED,
+    import::Import,
+    media,
+    source::{Source, sources},
+    supports,
+};
 use crate::css::{
     Faces, InlinePolicy, View,
     selector::{self, List, Place, Selector, tree::Tree},
     token::{Token, Token::*, stylesheet, trim},
 };
-use crate::html::{Document, NodeId, NodeKind};
+use crate::html::{Document, NodeId};
 use std::cell::OnceCell;
 use std::rc::Rc;
 
 /// Everything a page's sheets contribute, in source order.
 struct Sheets<'a, 't> {
     tree: &'t Tree<'t>,
+    linked: &'t dyn Fn(&str) -> Option<&'a str>,
     rules: Vec<Rule<'a>>,
     arms: Vec<(Rc<Selector<'a>>, u32)>,
     faces: Faces,
@@ -24,6 +31,8 @@ struct Sheets<'a, 't> {
 #[derive(Clone)]
 struct Scope<'a> {
     depth: usize,
+    /// Whether a block surrounds the text, where no import counts.
+    nested: bool,
     layer: Option<String>,
     /// Selectors of the enclosing rule, whose own declarations may follow.
     parent: Option<List<'a>>,
@@ -50,13 +59,8 @@ impl<'a> Sheets<'a, '_> {
                 }
                 Delim(';') => {
                     let statement = trim(&tokens[start..i]);
-                    if let [AtKeyword(name), names @ ..] = statement
-                        && name.eq_ignore_ascii_case("layer")
-                    {
-                        // A statement only fixes the order of its names.
-                        for name in names.split(|t| *t == Delim(',')) {
-                            self.layer(layer_name(trim(name), scope));
-                        }
+                    if let [AtKeyword(name), rest @ ..] = statement {
+                        self.statement(name, rest, scope);
                     }
                     if scope.parent.is_some()
                         || matches!(statement.first(), Some(Delim('@') | AtKeyword(_)))
@@ -69,9 +73,41 @@ impl<'a> Sheets<'a, '_> {
         }
     }
 
+    fn statement(&mut self, name: &str, rest: &[Token<'a>], scope: &Scope<'a>) {
+        if name.eq_ignore_ascii_case("layer") {
+            // A statement only fixes the order of its names.
+            for name in rest.split(|t| *t == Delim(',')) {
+                self.layer(layer_name(trim(name), scope));
+            }
+        } else if name.eq_ignore_ascii_case("import")
+            && !scope.nested
+            && let Some(import) = Import::parse(rest)
+        {
+            self.has_media |= import.conditional();
+            let mut inner = Scope {
+                depth: scope.depth + 1,
+                ..scope.clone()
+            };
+            if let Some(name) = &import.layer {
+                let name = layer_name(name, scope);
+                self.layer(name.clone());
+                inner.layer = Some(name);
+            }
+            // INVARIANT: The depth ends sheets that import each other, and
+            // the caller charges every repeated use of one.
+            if import.applies(self.view)
+                && inner.depth <= media::MAX_DEPTH
+                && let Some(css) = (self.linked)(import.address)
+            {
+                self.append(css, &inner);
+            }
+        }
+    }
+
     fn at_rule(&mut self, name: &str, query: &[Token<'a>], body: &'a str, scope: &Scope<'a>) {
         let mut inner = Scope {
             depth: scope.depth + 1,
+            nested: true,
             ..scope.clone()
         };
         let applies = match name {
@@ -121,6 +157,7 @@ impl<'a> Sheets<'a, '_> {
         if body.contains('{') {
             let inner = Scope {
                 depth: scope.depth + 1,
+                nested: true,
                 layer: scope.layer.clone(),
                 parent: Some(list),
             };
@@ -167,86 +204,6 @@ fn layer_name(tokens: &[Token<'_>], scope: &Scope<'_>) -> String {
     full
 }
 
-/// One place in the document that supplies rules.
-enum Source<'a> {
-    Inline(&'a str),
-    Linked(&'a str),
-}
-
-/// The sheets that apply to this view, in document order. Discovery and
-/// paint share this answer, so a page never fetches one it will not read.
-fn sources<'a>(
-    doc: &'a Document,
-    elements: &[NodeId],
-    policy: InlinePolicy,
-    view: Option<View>,
-) -> Vec<Source<'a>> {
-    let mut found = Vec::new();
-    for &id in elements {
-        let node = doc.get(id).unwrap();
-        let NodeKind::Element { name, attributes } = &node.kind else {
-            continue;
-        };
-        if !matches!(name.as_str(), "style" | "link")
-            || attributes
-                .get("type")
-                .is_some_and(|s| !s.is_empty() && !s.trim().eq_ignore_ascii_case("text/css"))
-        {
-            continue;
-        }
-        let wanted = attributes.get("media").is_none_or(|query| {
-            // Without a view, only a query that no width can fail holds.
-            let any = View {
-                width: 0.,
-                height: None,
-            };
-            media::matches(&stylesheet(query), view.unwrap_or(any))
-        });
-        if !wanted {
-            continue;
-        }
-        if name == "style" && !policy.block_elements {
-            for child in &node.children {
-                if let NodeKind::Text(css) = &doc.get(*child).unwrap().kind {
-                    found.push(Source::Inline(css));
-                }
-            }
-        } else if name == "link"
-            && !attributes.contains_key("disabled")
-            // The name-only loader cannot verify integrity metadata, even
-            // for a cached sheet.
-            && attributes
-                .get("integrity")
-                .is_none_or(|value| value.trim_ascii().is_empty())
-            && let (Some(rel), Some(href)) = (attributes.get("rel"), attributes.get("href"))
-        {
-            let has = |word| {
-                rel.split_ascii_whitespace()
-                    .any(|s| s.eq_ignore_ascii_case(word))
-            };
-            if has("stylesheet") && !has("alternate") {
-                found.push(Source::Linked(href));
-            }
-        }
-    }
-    found
-}
-
-/// References of the sheets that this view needs, before any is loaded.
-pub(in crate::css) fn references<'a>(
-    doc: &'a Document,
-    elements: &[NodeId],
-    policy: InlinePolicy,
-    view: Option<View>,
-) -> Vec<&'a str> {
-    let linked = |source| match source {
-        Source::Linked(href) => Some(href),
-        Source::Inline(_) => None,
-    };
-    let sources = sources(doc, elements, policy, view);
-    sources.into_iter().filter_map(linked).collect()
-}
-
 pub(in crate::css) fn stylesheets<'a>(
     doc: &'a Document,
     tree: &Tree<'_>,
@@ -257,6 +214,7 @@ pub(in crate::css) fn stylesheets<'a>(
 ) -> (Rules<'a>, bool) {
     let mut sheets = Sheets {
         tree,
+        linked,
         rules: Vec::new(),
         arms: Vec::new(),
         faces: Faces::default(),
@@ -267,6 +225,7 @@ pub(in crate::css) fn stylesheets<'a>(
     sheets.faces.1 = doc.quirks() == crate::html::Quirks::Full;
     let scope = Scope {
         depth: 0,
+        nested: false,
         layer: None,
         parent: None,
     };

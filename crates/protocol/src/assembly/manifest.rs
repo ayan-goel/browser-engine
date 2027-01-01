@@ -2,12 +2,17 @@ use crate::{Error, Grammar, Operation, Phase, References, Resource};
 use resources::MediaType;
 use std::collections::{BTreeSet, VecDeque};
 
+/// Scans for sheets. Each one costs a renderer and a round of fetches.
+const ROUNDS: u8 = 3;
+
 /// The ordered phases and names of one document, shared by both formats.
 pub(super) struct Manifest {
     grammar: Grammar,
     tab: u64,
     document: u64,
     complete: u8,
+    /// First scans so far.
+    rounds: u8,
     last: u64,
     pending: Option<Operation>,
     seen: BTreeSet<String>,
@@ -22,6 +27,7 @@ impl Manifest {
             tab,
             document,
             complete: 0,
+            rounds: 0,
             last: 0,
             pending: None,
             seen: BTreeSet::new(),
@@ -35,7 +41,9 @@ impl Manifest {
 
     pub fn begin(&mut self, phase: Phase, id: Operation) -> Result<(), Error> {
         let [tab, document, request] = id.ids();
-        if phase as u8 != self.complete + 1
+        // A page may ask again for sheets that the last ones import.
+        let again = phase == Phase::Sheets && self.complete == 1 && self.can_repeat();
+        if (phase as u8 != self.complete + 1 && !again)
             || self.pending.is_some()
             || !self.outstanding.is_empty()
             || [tab, document] != [self.tab, self.document]
@@ -43,14 +51,27 @@ impl Manifest {
         {
             return Err(Error::Unauthorized);
         }
+        if again {
+            self.complete = 0;
+        }
+        self.rounds += u8::from(phase == Phase::Sheets);
         self.last = request;
         self.pending = Some(id);
         Ok(())
     }
 
+    /// Whether another scan for sheets is still allowed.
+    pub fn can_repeat(&self) -> bool {
+        self.grammar == Grammar::Page && self.rounds < ROUNDS
+    }
+
     pub fn accept(&mut self, id: Operation, mut names: References) -> Result<(), Error> {
         if self.pending != Some(id) {
             return Err(Error::Unauthorized);
+        }
+        if self.rounds > 1 && self.complete == 0 {
+            // The scan cannot know about a sheet that was left out.
+            names.names.retain(|name| !self.seen.contains(name));
         }
         let room = self.grammar.names() - self.seen.len();
         // Sheets already used some of the places. The scan cannot know

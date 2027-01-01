@@ -24,6 +24,24 @@ fn legacy_and_invalid_viewports_ignore_media_but_preserve_ordinary_rules() {
 }
 
 #[test]
+fn a_bound_may_be_a_sum_of_lengths() {
+    for (query, [narrow, wide]) in [
+        ("screen and (max-width:calc(1120px - 1px))", [true, false]),
+        ("(min-width:calc(69em + 1rem))", [false, true]),
+        ("(width > calc(1000px + 100px))", [false, true]),
+        ("(max-width:calc(50% + 900px))", [false, false]),
+    ] {
+        let source = format!("<style>@media {query}{{a{{width:7px}}}}</style><a>");
+        let doc = parse([source.as_bytes()], None).unwrap();
+        let id = *elements(&doc).last().unwrap();
+        for (width, holds) in [(1100., narrow), (1120., wide)] {
+            let (styles, _) = compute_for_width(&doc, &|_| None, InlinePolicy::default(), width);
+            assert_eq!(styles[&id].width() == Length::Px(7.), holds, "{query}");
+        }
+    }
+}
+
+#[test]
 fn only_eligible_sheets_can_require_a_new_style_pass() {
     let source = "<style type=text/plain>@media all{a{color:red}}</style>
         <style media='(min-width:9000px)'>@media all{a{color:red}}</style>
@@ -53,9 +71,13 @@ fn sheet_order_importance_and_both_policy_bits_survive_nested_blocks() {
     let doc = parse([source.as_bytes()], None).unwrap();
     let id = *elements(&doc).last().unwrap();
     let sheet = |name: &str| {
+        // Only a statement before the rules imports, never one in a block.
+        if name == "missing" {
+            return None;
+        }
         assert_eq!(name, "directory");
         Some(
-            "@import 'unused';a{width:2px}
+            "@import 'missing';a{width:2px}
             @media all{@import 'other';@media (max-width:320px){
                 a{width:3px;height:3px;color:red!important}}}",
         )

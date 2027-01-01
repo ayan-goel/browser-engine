@@ -38,6 +38,8 @@ pub struct Host {
     pub waiting: Vec<(Ticket, Work)>,
     pub answered: Option<(Ticket, Work)>,
     pub offer: u64,
+    /// What every stylesheet says.
+    pub sheet: &'static [u8],
 }
 
 impl Host {
@@ -49,6 +51,7 @@ impl Host {
             waiting: vec![],
             answered: None,
             offer: 0,
+            sheet: b"p{}",
         }
     }
 
@@ -111,7 +114,7 @@ impl Host {
                 ticket,
                 result: failing(ok, || match role {
                     Subresource::Style => {
-                        received("https://fixture.test/s.css", MediaType::Css, b"p{}")
+                        received("https://fixture.test/s.css", MediaType::Css, self.sheet)
                     }
                     Subresource::Image => {
                         received("https://fixture.test/i.gif", MediaType::Gif, b"GIF89a")

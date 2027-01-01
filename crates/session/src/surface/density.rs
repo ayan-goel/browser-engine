@@ -76,7 +76,8 @@ impl Surface {
     /// one stays inside. No ceiling moves. Try once more at one pixel per CSS
     /// pixel, and leave the shell to see the smaller frame and say so.
     ///
-    /// A page that still fails is drawn once without its pictures. Its text
+    /// A page that still fails is drawn without its large pictures and then
+    /// without any, so at most three times more. Its text
     /// is worth more than nothing, and pictures are the likeliest cost.
     pub(super) fn lower_or_halt(&mut self, reason: Reason) -> Arrival {
         match self.viewport.lowered() {

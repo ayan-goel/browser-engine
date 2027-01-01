@@ -95,26 +95,34 @@ impl Decoder {
         mut input: &[u8],
         emit: &mut impl FnMut(&[u8]) -> Result<(), E>,
     ) -> Result<(), E> {
-        while !input.is_empty() {
+        loop {
             if !matches!(self.phase, Phase::Deflate) {
-                self.frame(input[0])?;
-                input = &input[1..];
+                let Some((&byte, rest)) = input.split_first() else {
+                    return Ok(());
+                };
+                self.frame(byte)?;
+                input = rest;
                 continue;
             }
             let stop = self.blocks.run(&mut input, &mut self.window);
             let stop = stop.map_err(|_| Invalid)?;
             self.window.flush(emit)?;
-            if matches!(stop, Stop::End) {
-                let written = self.window.written();
-                let (expected, pos) = self.window.checksum.trailer(written);
-                self.phase = Phase::Trailer(expected, pos);
-                // The bit buffer can hold the first bytes of the trailer.
-                while let Some(byte) = self.blocks.leftover() {
-                    self.frame(byte)?;
+            match stop {
+                Stop::Input => return Ok(()),
+                // Buffered bits can fill many more windows after the input
+                // has run out, as one of them may stand for 258 bytes.
+                Stop::Output => {}
+                Stop::End => {
+                    let written = self.window.written();
+                    let (expected, pos) = self.window.checksum.trailer(written);
+                    self.phase = Phase::Trailer(expected, pos);
+                    // The bit buffer can hold the first bytes of the trailer.
+                    while let Some(byte) = self.blocks.leftover() {
+                        self.frame(byte)?;
+                    }
                 }
             }
         }
-        Ok(())
     }
 
     /// One byte outside the compressed blocks.

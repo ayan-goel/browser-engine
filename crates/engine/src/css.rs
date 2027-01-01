@@ -140,6 +140,9 @@ pub(crate) fn paint(text: &str, current: u32) -> Option<u32> {
 /// Parts of drawings that rules can reach in one document.
 const MAX_PARTS: usize = 20_000;
 
+/// The text of a sheet by the address a page or another sheet gives it.
+pub type Linked<'r, 'a> = &'r dyn Fn(&str) -> Option<&'a str>;
+
 fn elements(doc: &Document) -> Vec<NodeId> {
     let mut stack = vec![(doc.root(), false)];
     let mut ids = Vec::new();
@@ -248,14 +251,15 @@ pub fn stated_width(sizes: &str, view: (f64, f64)) -> f64 {
 }
 
 /// References of the sheets this view needs, without computing any style.
-pub fn sheet_references(
-    doc: &Document,
+pub fn sheet_references<'a>(
+    doc: &'a Document,
     policy: InlinePolicy,
     (width, height): (f64, f64),
-) -> Vec<&str> {
+    linked: Option<Linked<'_, 'a>>,
+) -> Vec<&'a str> {
     let view = View {
         width,
         height: Some(height),
     };
-    cascade::references(doc, &elements(doc), policy, view.valid())
+    cascade::references(doc, &elements(doc), policy, view.valid(), linked)
 }

@@ -32,6 +32,8 @@ pub(in crate::css) enum Family {
     /// The one word `monospace`, whose default size is smaller.
     Monospace,
     Alias(Slots),
+    /// A font that draws the name of an icon as the icon.
+    Icons,
 }
 
 // Descendants inherit the requested traits even when a different
@@ -63,6 +65,9 @@ fn slot(bold: bool, italic: bool) -> usize {
 
 impl Family {
     fn named(name: &str) -> Option<Self> {
+        if name.starts_with("material icons") || name.starts_with("material symbols") {
+            return Some(Self::Icons);
+        }
         match name {
             "serif" | "georgia" | "times" | "times new roman" | "palatino" | "cambria"
             | "ui-serif" | "liberation serif" => Some(Self::Serif),
@@ -130,7 +135,7 @@ impl Request {
                 bold,
                 italic,
             },
-            Family::Sans => Face {
+            Family::Sans | Family::Icons => Face {
                 kind: Typeface::Sans,
                 bold,
                 italic,

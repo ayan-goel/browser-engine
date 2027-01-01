@@ -73,8 +73,25 @@ fn relocate(name: &str, css: &str, spare: &mut usize) -> Option<String> {
     let folder = &path[..path.rfind('/')? + 1];
     let mut out = String::new();
     let mut rest = css;
-    while let Some(at) = rest.find("url(") {
-        let (before, tail) = rest.split_at(at + 4);
+    // An import may quote its address without the function. Imports come
+    // before every rule.
+    let head = css.find('{').unwrap_or(css.len());
+    loop {
+        let left = head.saturating_sub(css.len() - rest.len());
+        let quoted = rest.get(..left).and_then(|head| head.find("@import"));
+        let Some(at) = [rest.find("url(").map(|at| at + 4), quoted.map(|at| at + 7)]
+            .into_iter()
+            .flatten()
+            .min()
+        else {
+            break;
+        };
+        let (before, tail) = rest.split_at(at);
+        if before.ends_with("@import") && !tail.trim_start().starts_with(['"', '\'']) {
+            out.push_str(before);
+            rest = tail;
+            continue;
+        }
         let open = tail.len() - tail.trim_start().len();
         let quote = usize::from(tail[open..].starts_with(['"', '\'']));
         let (space, address) = tail.split_at(open + quote);
@@ -125,6 +142,11 @@ fn addresses_in_a_sheet_become_relative_to_the_document() {
         moved,
         "a{b:url(s/a/x.png)}c{d:url( 's/a/../y.png' )}e{f:url(\"/z\")}\
         g{h:url(data:,a)}i{j:url(https://a.test/x)}k{l:url(#m)}n{o:url()}"
+    );
+    let css = "@import 'b.css';@import \"/c\" print;@import url(d.css);";
+    assert_eq!(
+        relocate("s/t.css", css, &mut 100).unwrap(),
+        "@import 's/b.css';@import \"/c\" print;@import url(s/d.css);"
     );
     assert_eq!(relocate("t.css", css, &mut 100), None);
     assert_eq!(relocate("/t/a.css", "p{}", &mut 100), None);

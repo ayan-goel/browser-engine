@@ -2,6 +2,7 @@
 //! motion or scripts, so most features have a fixed answer.
 mod range;
 use crate::css::{
+    calc::Sum,
     token::{
         Token::{self, *},
         tokenize, trim,
@@ -245,6 +246,10 @@ fn quantity(name: &str, value: &[Token<'_>]) -> Option<f64> {
             "dpcm" => Some(n * 2.54 / 96.),
             _ => None,
         },
+        [Function(name, body)] if name.eq_ignore_ascii_case("calc") => {
+            let (px, percent) = Sum::parse(body)?.coefficients(INITIAL_SIZE, INITIAL_SIZE);
+            (percent == 0.).then_some(px)
+        }
         // Author sizes are unknown until the cascade runs, so both relative
         // units use the initial font.
         [token] => match Measure::parse(*token)? {

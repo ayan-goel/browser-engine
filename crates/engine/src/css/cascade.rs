@@ -13,13 +13,16 @@ use super::{
 use std::cell::OnceCell;
 use std::rc::Rc;
 
+mod import;
 mod media;
 mod sheet;
+mod source;
 mod supports;
 #[cfg(test)]
 mod tests;
 pub(super) use media::{View, matches as holds};
-pub(super) use sheet::{references, stylesheets};
+pub(super) use sheet::stylesheets;
+pub(super) use source::references;
 
 /// Rules outside every layer override all layered ones.
 const UNLAYERED: u32 = u32::MAX;

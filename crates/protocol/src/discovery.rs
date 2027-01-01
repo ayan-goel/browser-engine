@@ -47,7 +47,7 @@ impl Exchange for Discovery {
         self.request.payload_len()?;
         // The first pass has no resource authority. The second needs CSS
         // to evaluate display, but it never needs encoded image bytes.
-        self.phase.admits(&self.request.resources)
+        self.phase.admits(&self.request.resources, false)
     }
 
     fn exchange(

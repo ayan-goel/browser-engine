@@ -107,6 +107,11 @@ impl PageAssembly {
         Ok(Self { manifest, packet })
     }
 
+    /// Whether the sheets may be scanned once more for ones they import.
+    pub fn can_repeat(&self) -> bool {
+        self.manifest.can_repeat()
+    }
+
     pub fn begin(&mut self, phase: Phase, id: Operation) -> Result<PageScan, Error> {
         self.manifest.begin(phase, id)?;
         Ok(PageScan {

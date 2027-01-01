@@ -25,9 +25,9 @@ impl PageScan {
     }
 
     pub(crate) fn preflight(&self) -> Result<(), Error> {
-        // The same phase rule as v3. Neither scan ever needs image bytes,
-        // and the first scan must not see a sheet it did not ask for.
-        self.phase.admits(&self.request.resources)?;
+        // Neither scan ever needs image bytes. Unlike v3, a repeated first
+        // scan sees the sheets it asked for, to find those they import.
+        self.phase.admits(&self.request.resources, true)?;
         self.request.payload_len().map(|_| ())
     }
 
@@ -66,8 +66,10 @@ impl Phase {
     pub(crate) fn admits(
         self,
         resources: &std::collections::BTreeMap<String, Resource>,
+        repeats: bool,
     ) -> Result<(), Error> {
-        let allowed = |r: &Resource| self == Phase::Images && matches!(r, Resource::Sheet(_));
+        let sheets = repeats || self == Phase::Images;
+        let allowed = |r: &Resource| sheets && matches!(r, Resource::Sheet(_));
         if resources.values().all(allowed) {
             Ok(())
         } else {

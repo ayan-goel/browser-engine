@@ -9,6 +9,14 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Imported sheets
+
+**2026-12-31 · Revision 1.89 · M4, R02, R05, B06, S03**
+
+Sheets that other sheets import load in up to three rounds, as on the Python
+documentation. [ADR 326](decisions/326-imported-sheets.md) also covers pages
+that lose only their large pictures and icon fonts.
+
 ## Whole sheets and floats
 
 **2026-12-31 · Revision 1.88 · M4, R02, R05–R06, S03**

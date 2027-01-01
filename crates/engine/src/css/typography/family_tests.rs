@@ -3,6 +3,10 @@ use crate::css::tests::style;
 #[test]
 fn generic_sans_and_common_sans_families_use_the_same_pinned_faces() {
     use crate::layout::Typeface;
+    for family in ["'Material Icons'", "Material Symbols Outlined, sans-serif"] {
+        let html = format!("<p id=x style=\"font:24px Arial;font-family:{family}\">menu</p>");
+        assert_eq!(style(&html, "x").font.size, 0.);
+    }
     for family in [
         "sans-serif",
         "Arial",

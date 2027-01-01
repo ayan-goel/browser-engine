@@ -14,6 +14,8 @@ pub(crate) struct Gather {
     /// The broker counts every fetch it receives, including failed ones.
     sequence: u64,
     renders: Counter,
+    /// Whether a sheet of this round may name another one.
+    imports: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -29,6 +31,14 @@ fn names_refused(error: Error) -> Reason {
         Error::Limit => Reason::TooLarge,
         _ => Reason::Renderer,
     }
+}
+
+/// A hint that saves most pages a scan. Only the renderer reads sheets.
+fn mentions_import(sheet: &[u8]) -> bool {
+    let word = b"@import";
+    sheet
+        .windows(word.len())
+        .any(|part| part[0] == b'@' && part.eq_ignore_ascii_case(word))
 }
 
 impl Gather {
@@ -65,6 +75,7 @@ impl Gather {
             waiting: Waiting::Nothing,
             sequence: 1,
             renders,
+            imports: false,
         };
         let scan = gather.scan(Phase::Sheets)?;
         Ok((gather, scan))
@@ -140,11 +151,17 @@ impl Gather {
             {
                 return Err(Reason::Unavailable);
             }
-            Ok(part) => match self.assembly.attach(&name, part.media, part.body) {
-                Ok(()) => return Ok(None),
-                Err(Error::Limit) => Reason::TooLarge,
-                Err(_) => Reason::Unsupported,
-            },
+            Ok(part) => {
+                let imports = self.phase == Phase::Sheets && mentions_import(&part.body);
+                match self.assembly.attach(&name, part.media, part.body) {
+                    Ok(()) => {
+                        self.imports |= imports;
+                        return Ok(None);
+                    }
+                    Err(Error::Limit) => Reason::TooLarge,
+                    Err(_) => Reason::Unsupported,
+                }
+            }
             Err(failure) if failure.local() => failure.reason(),
             Err(failure) => return Err(failure.reason()),
         };
@@ -188,6 +205,10 @@ impl Gather {
             return Ok(true);
         }
         if self.phase == Phase::Sheets {
+            if std::mem::take(&mut self.imports) && self.assembly.can_repeat() {
+                out.push(self.scan(Phase::Sheets)?);
+                return Ok(true);
+            }
             out.push(self.scan(Phase::Images)?);
             return Ok(true);
         }

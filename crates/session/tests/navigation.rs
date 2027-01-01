@@ -41,6 +41,16 @@ fn a_load_runs_in_order_and_commits_the_final_address_with_its_fragment() {
 }
 
 #[test]
+fn only_a_sheet_that_names_another_costs_a_further_scan() {
+    let mut host = Host::new();
+    host.sheet = b"/* */ @IMPORT 's.css';";
+    // The host names the same sheet again, which is never fetched twice.
+    let effects = kinds(&host.load("/a"));
+    let scans = |kind: &str| effects.iter().filter(|k| **k == kind).count();
+    assert_eq!((scans("scan"), scans("fetch"), scans("commit")), (3, 2, 1));
+}
+
+#[test]
 fn stop_and_replacement_keep_the_page_and_ignore_late_replies() {
     let mut host = Host::new();
     host.load("/a");

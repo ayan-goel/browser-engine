@@ -79,6 +79,11 @@ impl Text {
                 _ => family.default_scale() / inherited.family.default_scale(),
             };
         }
+        if matches!(family, Family::Icons) {
+            // No such font is ever loaded, and a word like arrow_drop_down
+            // in the middle of a menu is worse than a missing arrow.
+            size = 0.;
+        }
         let request = Request {
             family,
             bold: self.bold.resolve(false, inherited.bold, |v| v),

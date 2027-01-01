@@ -171,3 +171,42 @@ fn a_match_cannot_reach_beyond_the_advertised_window() {
         assert_eq!(result.is_ok(), valid);
     }
 }
+
+#[test]
+fn a_window_that_fills_after_the_last_input_byte_still_empties() {
+    // One fixed block: a zero, then matches of 258 bytes at distance one.
+    // Codes go out most significant bit first and fields the other way.
+    for matches in 100..420 {
+        let (mut bytes, mut used) = (vec![], 0);
+        let mut bit = |value: u32| {
+            if used % 8 == 0 {
+                bytes.push(0);
+            }
+            *bytes.last_mut().unwrap() |= (value as u8 & 1) << (used % 8);
+            used += 1;
+        };
+        for value in [1, 1, 0] {
+            bit(value);
+        }
+        let codes = std::iter::once((0b0011_0000, 8))
+            .chain((0..matches).flat_map(|_| [(0b1100_0101, 8), (0, 5)]))
+            .chain([(0, 7)]);
+        for (code, length) in codes {
+            (0..length).rev().for_each(|i| bit(code >> i));
+        }
+        let output = vec![0; 1 + 258 * matches];
+        let stream = zlib(&bytes, &output);
+        for cut in [1, 7, stream.len()] {
+            let (mut decoder, mut seen) = (Decoder::zlib(), vec![]);
+            for part in stream.chunks(cut) {
+                let take = |bytes: &[u8]| {
+                    seen.extend_from_slice(bytes);
+                    Ok::<_, Invalid>(())
+                };
+                decoder.push(part, take).unwrap();
+            }
+            decoder.finish().unwrap();
+            assert!(seen == output, "{matches} {cut}");
+        }
+    }
+}

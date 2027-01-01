@@ -96,6 +96,7 @@ fn references(
         };
         if grammar.names_resource(&name)
             && !list.names.contains(&name)
+            && !resources.contains_key(&name)
             && preamble
                 .as_ref()
                 .is_none_or(|page| page.permits(kind, &name))
@@ -105,8 +106,15 @@ fn references(
         Ok(())
     };
     if phase == Phase::Sheets {
-        // Which sheets apply depends on the document and the window alone.
-        for reference in css::sheet_references(&doc, policy, view) {
+        let sheets = preamble
+            .as_ref()
+            .map(|page| Sheets::new(grammar, resources, Some(page)));
+        // Which sheets apply depends on the document, the window and, for
+        // the ones that others import, the sheets fetched so far.
+        let sheets = sheets.as_ref();
+        let known = |name: &str| sheets.and_then(|sheets| sheets.get(name));
+        let linked: &dyn Fn(&str) -> Option<_> = &known;
+        for reference in css::sheet_references(&doc, policy, view, sheets.map(|_| linked)) {
             record(reference)?;
         }
         return Ok(names.into_inner());
