@@ -203,6 +203,7 @@ function flatten(root) {
   }
 }
 function close(ran) {
+  mark();
   flatten(document);
   for (const el of under(document, (n) => n.localName === "style"))
     if (el._sheet && el._sheet._edited) {

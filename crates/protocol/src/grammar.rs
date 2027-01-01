@@ -79,6 +79,7 @@ impl Grammar {
                 value.len() <= self.name()
                     && (crate::search_target(value).is_some()
                         || crate::section_target(value).is_some()
+                        || crate::press_target(value).is_some()
                         || web_reference(value))
             }
         }

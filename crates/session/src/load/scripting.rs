@@ -14,8 +14,9 @@ impl Load {
     ) -> Result<(), Reason> {
         match step {
             Step::Go(effect) => out.push(effect),
-            Step::Done(page, sequence, sheets) => {
-                self.gather_from(page, sequence, sheets, context, out)?;
+            Step::Done(done) => {
+                self.replay = done.replay;
+                self.gather_from(done.page, done.sequence, done.sheets, context, out)?;
             }
         }
         Ok(())

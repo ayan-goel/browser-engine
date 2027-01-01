@@ -10,6 +10,14 @@ Distribution remains disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Presses on pages
+
+**2027-01-01 · Revision 1.93 · M4, M5, B06–B09, J01–J03, S01–S04**
+
+Buttons, menus, tabs and check boxes answer a press. Wikipedia's menus, the
+side menu of DuckDuckGo and the slides on python.org work.
+[ADR 330](decisions/330-presses.md) explains how, without a page that runs on.
+
 ## Parts side by side
 
 **2027-01-01 · Revision 1.92 · M4, N01–N05, F01–F03, S01–S04**

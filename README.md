@@ -20,9 +20,10 @@ sites' own search boxes.
 | ![A Wikipedia article](docs/images/wikipedia.webp) | ![BBC News](docs/images/bbc.webp) |
 | ![A GitHub repository](docs/images/github.webp) | ![The search sheet over python.org](docs/images/site-search.webp) |
 
-Pages run their JavaScript once, before they are drawn, so sites that build
-themselves in the browser appear. Buttons that need JavaScript do nothing
-yet, sign-in is not supported, and web fonts are replaced by system ones.
+Pages run their JavaScript before they are drawn, so sites that build
+themselves in the browser appear, and menus and tabs answer a press. Typing
+into a page and signing in are not supported, and system fonts replace web
+fonts.
 
 ## Inside the browser
 

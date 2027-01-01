@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 mod density;
+mod press;
 use crate::{Band, Counter, Effect, Frame, Packet, Painted, Reason, Scale, Ticket, Viewport};
 pub(crate) use density::rows;
 
@@ -36,6 +37,7 @@ pub(crate) struct Surface {
     /// INVARIANT: Set once and never cleared, so a page that does not fit at
     /// full density costs one more raster and cannot go back and forth.
     lowered: bool,
+    presses: Option<press::Presses>,
 }
 
 pub(crate) enum Arrival {
@@ -71,6 +73,7 @@ impl Surface {
             halted: false,
             asked: viewport.scale(),
             lowered: false,
+            presses: None,
         }
     }
 
@@ -81,7 +84,8 @@ impl Surface {
     /// Whether the page can be drawn again later. One that failed would fail
     /// again, and an answer still on its way belongs to this visit only.
     pub fn settled(&self) -> bool {
-        !self.halted && self.running.is_none()
+        let pressing = |presses: &press::Presses| presses.running();
+        !self.halted && self.running.is_none() && !self.presses.as_ref().is_some_and(pressing)
     }
 
     /// Bytes that drawing this page again needs.
@@ -91,7 +95,8 @@ impl Surface {
             protocol::Resource::Sheet(css) => css.len(),
             protocol::Resource::Image(bytes) => bytes.len(),
         });
-        request.html.len() + parts.sum::<usize>()
+        let presses = self.presses.as_ref().map_or(0, press::Presses::bytes);
+        request.html.len() + parts.sum::<usize>() + presses
     }
 
     /// Let go of every frame once another page covers this one.
@@ -103,20 +108,6 @@ impl Surface {
             operation: frame.operation,
         })
         .collect()
-    }
-
-    /// Change one section in the copy of the page that later frames use.
-    pub fn toggle(&mut self, place: usize) -> bool {
-        // An answer on its way would describe the page as it was.
-        if self.halted
-            || self.running.is_some()
-            || !protocol::toggle_section(&mut self.packet.0.html, place)
-        {
-            return false;
-        }
-        self.stale.append(&mut self.held);
-        (self.height, self.right) = (None, None);
-        true
     }
 
     pub fn running(&self, ticket: Ticket) -> Option<Band> {

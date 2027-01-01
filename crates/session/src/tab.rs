@@ -91,6 +91,9 @@ impl Tab {
     }
 
     pub fn awaiting(&self, ticket: Ticket) -> Option<Awaiting> {
+        if self.page.as_ref().is_some_and(|page| page.pressing(ticket)) {
+            return Some(Awaiting::Scripts);
+        }
         let page = self.page.as_ref().and_then(|page| page.running(ticket));
         page.map(Awaiting::Pixels).or_else(|| {
             let load = self.load.as_ref()?;
@@ -168,6 +171,15 @@ impl Tab {
             Event::Scanned { ticket, result } => self.advance(&mut out, |load, context, out| {
                 load.scanned(ticket, result, context, out)
             }),
+            Event::Scripted { ticket, result }
+                if self.page.as_ref().is_some_and(|page| page.pressing(ticket)) =>
+            {
+                // Whatever went wrong, the page stays as it is.
+                let page = self.page.as_mut();
+                if page.is_some_and(|page| page.pressed(result.ok())) {
+                    self.paint(&mut out);
+                }
+            }
             Event::Scripted { ticket, result } => self.advance(&mut out, |load, context, out| {
                 load.scripted(ticket, result, context, out)
             }),

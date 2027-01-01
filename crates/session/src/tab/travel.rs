@@ -34,6 +34,11 @@ impl Tab {
             if let Some(place) = protocol::section_target(link) {
                 return self.toggle(place, out);
             }
+            if let Some(number) = protocol::press_target(link) {
+                let page = self.page.as_mut();
+                out.extend(page.and_then(|page| page.press(number)));
+                return;
+            }
             let url = base.join_web(link).map(outbound).map_err(|_| None);
             self.submit(url, out);
         }

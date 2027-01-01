@@ -48,7 +48,7 @@ a robot check.
 
 ## Costs and gaps
 
-Clicks reach no script yet. Canvas drawing, workers, storage that lasts and
+[Presses](330-presses.md) came a day later. Canvas drawing, workers, storage that lasts and
 sockets are missing. Sites that need a login, a POST or another site's data
 stay incomplete, YouTube among them. `relative-path` enters the build as a
 part of the module loader in `rquickjs`.

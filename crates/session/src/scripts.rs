@@ -19,6 +19,17 @@ const SHEETS: usize = 24;
 /// Sheets that are already here, by their address.
 pub(crate) type Sheets = Vec<(String, Vec<u8>)>;
 
+/// The document to gather and what the scripts leave behind.
+pub(crate) struct Done {
+    pub page: Received,
+    /// The last broker operation that was used.
+    pub sequence: u64,
+    pub sheets: Sheets,
+    /// Everything that the same run needs again, once a person presses
+    /// something that the finished document marks.
+    pub replay: Option<Box<ScriptRequest>>,
+}
+
 pub(crate) struct Scripts {
     tab: u64,
     document: u64,
@@ -42,9 +53,7 @@ enum Waiting {
 /// What the load does next.
 pub(crate) enum Step {
     Go(Effect),
-    /// The document to gather, the last broker operation that was used and
-    /// the sheets that came on the way.
-    Done(Received, u64, Sheets),
+    Done(Box<Done>),
 }
 
 impl Scripts {
@@ -73,6 +82,7 @@ impl Scripts {
             opened: opened.map_or(0, |time| time.as_millis() as u64),
             inline,
             last: false,
+            presses: vec![],
             html: page.body.clone(),
             files: vec![],
         };
@@ -90,7 +100,7 @@ impl Scripts {
         };
         match scripts.run() {
             Step::Go(effect) => Ok((scripts, effect)),
-            Step::Done(page, ..) => Err(Box::new(page)),
+            Step::Done(done) => Err(Box::new(done.page)),
         }
     }
 
@@ -105,25 +115,34 @@ impl Scripts {
             .map(|(kind, _)| *kind)
     }
 
-    fn done(&mut self) -> Step {
+    fn done(&mut self, scripted: bool) -> Step {
         let page = Received {
             final_url: self.page.final_url.clone(),
             media: self.page.media,
             body: std::mem::take(&mut self.page.body),
             style_blocks: self.page.style_blocks,
         };
-        let files = std::mem::take(&mut self.request.files).into_iter();
+        let files = self.request.files.iter();
         let sheets = files.filter_map(|((kind, name), file)| match (kind, file) {
-            (Subresource::Style, Some((_, body))) => Some((name, body)),
+            (Subresource::Style, Some((_, body))) => Some((name.clone(), body.clone())),
             _ => None,
         });
-        Step::Done(page, self.sequence, sheets.collect())
+        let sheets = sheets.collect();
+        // No file can come any more. A run that wants another goes without.
+        self.request.last = true;
+        let replay = scripted.then(|| Box::new(self.request.clone()));
+        Step::Done(Box::new(Done {
+            page,
+            sequence: self.sequence,
+            sheets,
+            replay,
+        }))
     }
 
     fn run(&mut self) -> Step {
         let operation = self.renders.allocate();
         let (Some(operation), true) = (operation, self.runs < RUNS) else {
-            return self.done();
+            return self.done(false);
         };
         self.request.last = self.runs + 1 == RUNS || self.count(false) >= FILES;
         // A page with too much to send shows as it came.
@@ -132,7 +151,7 @@ impl Scripts {
             .and_then(|id| self.request.write(std::io::sink(), id))
             .is_err()
         {
-            return self.done();
+            return self.done(false);
         }
         self.runs += 1;
         self.waiting = Waiting::Run(operation);
@@ -181,7 +200,7 @@ impl Scripts {
         match result {
             Ok(ScriptReply::Document(html)) if html.len() <= page::HTML => {
                 self.page.body = html;
-                self.done()
+                self.done(true)
             }
             Ok(ScriptReply::Needs(needs)) => {
                 let (mut scripts, mut sheets) = (self.count(false), self.count(true));
@@ -208,7 +227,7 @@ impl Scripts {
                 }
                 self.next()
             }
-            _ => self.done(),
+            _ => self.done(false),
         }
     }
 

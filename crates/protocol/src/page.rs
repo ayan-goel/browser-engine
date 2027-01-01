@@ -14,7 +14,7 @@ pub use request::PageRequest;
 pub use scale::Scale;
 pub use scan::PageScan;
 #[cfg(not(target_family = "wasm"))]
-pub use script::{Body, Need, ScriptReply, ScriptRequest};
+pub use script::{Body, MAX_PRESSES, Need, ScriptReply, ScriptRequest};
 
 const VERSION: u8 = 4;
 const HEADER: usize = 32;

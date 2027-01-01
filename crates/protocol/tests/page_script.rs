@@ -15,6 +15,7 @@ fn request() -> ScriptRequest {
         opened: 1_798_775_000_123,
         inline: true,
         last: false,
+        presses: vec![],
         html: b"<p>\xc3\xa9".to_vec(),
         files: vec![
             (

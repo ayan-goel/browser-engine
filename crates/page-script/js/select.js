@@ -167,6 +167,9 @@ function place(n, back, same) {
     if (!same || m.localName === n.localName) at++;
   return at;
 }
+// States that nothing on a page at rest is in.
+const STATES =
+  /^(-(webkit|moz|ms)-.*|hover|active|visited|target(-within)?|placeholder-shown|autofill|indeterminate|(in)?valid|user-(in)?valid|(in|out-of)-range|read-(only|write)|default|fullscreen|modal|open|popover-open|picture-in-picture|playing|paused|current|past|future|state|lang|dir|host(-context)?|before|after|first-line|first-letter)$/;
 function pseudo(name, args) {
   const count = (back, same) => {
     const [a, b] = nth(args || "1");
@@ -234,13 +237,10 @@ function pseudo(name, args) {
     case "required":
     case "optional":
       return (n) => n.hasAttribute("required") === (name === "required");
-    case "lang":
-    case "dir":
-    case "host":
-    case "host-context":
-      return () => false;
     default:
-      return () => false;
+      // Libraries add names of their own, such as `:visible`, and take over
+      // only when the browser says that it does not know one.
+      return STATES.test(name) ? () => false : null;
   }
 }
 function check(n, steps, at) {

@@ -31,9 +31,14 @@ pub struct ScriptRequest {
     pub inline: bool,
     /// No further run follows, so a file that is missing now stays missing.
     pub last: bool,
+    /// What the person pressed since the page came to rest, in order.
+    pub presses: Vec<u32>,
     pub html: Vec<u8>,
     pub files: Vec<(Need, Body)>,
 }
+
+/// More presses than this would take longer to repeat than a run may take.
+pub const MAX_PRESSES: usize = 32;
 
 // Page content must stay out of diagnostics, including test failures.
 impl std::fmt::Debug for ScriptRequest {
@@ -121,6 +126,13 @@ impl ScriptRequest {
         body.extend(self.height.to_le_bytes());
         body.extend(self.opened.to_le_bytes());
         body.push(u8::from(self.inline) | u8::from(self.last) << 1);
+        if self.presses.len() > MAX_PRESSES {
+            return Err(Error::Limit);
+        }
+        body.push(self.presses.len() as u8);
+        for press in &self.presses {
+            body.extend(press.to_le_bytes());
+        }
         put(&mut body, &self.address)?;
         if self.html.len() > page::HTML || self.files.len() > Grammar::Page.names() {
             return Err(Error::Limit);
@@ -169,6 +181,13 @@ impl ScriptRequest {
         if flags > 3 {
             return Err(Error::Malformed);
         }
+        let count = usize::from(take(data, 1)?[0]);
+        if count > MAX_PRESSES {
+            return Err(Error::Limit);
+        }
+        let presses = (0..count)
+            .map(|_| Ok(u32::from_le_bytes(take(data, 4)?.try_into().unwrap())))
+            .collect::<Result<_, Error>>()?;
         let address = text(data, 8192)?;
         let html = blob(data, page::HTML)?;
         let mut files = Vec::new();
@@ -191,6 +210,7 @@ impl ScriptRequest {
             opened,
             inline: flags & 1 != 0,
             last: flags & 2 != 0,
+            presses,
             html,
             files,
         })

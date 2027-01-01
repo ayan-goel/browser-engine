@@ -210,6 +210,11 @@ fn render(
         let sections = preamble.sections.iter();
         targets.extend(sections.map(|(id, place)| (*id, crate::section::section(*place))));
     }
+    if page {
+        for (id, press) in crate::press::marked(&doc) {
+            targets.entry(id).or_insert(press);
+        }
+    }
     let mut scene = styled::with_targets(
         &doc,
         &styles,

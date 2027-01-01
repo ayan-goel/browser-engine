@@ -1554,7 +1554,8 @@ enables them in the local HTTPS browser. The worker stays offline. The broker
 fetches the script files that a page names and, at a script's request, data
 and code from the same site only: HTTPS, GET, no credentials or cookies.
 Anything broader needs the owner's yes. Scripts finish before the first
-frame, and a page whose scripts fail shows as its server sent it. The rules
+frame, and a page whose scripts fail shows as its server sent it. A
+[press](docs/decisions/330-presses.md) repeats the run offline, without new files. The rules
 below still govern the fixture workers and the static trial.
 
 For [classic inline scripts](docs/decisions/272-inline-script-policy.md),
@@ -1908,7 +1909,7 @@ scripts and malformed messages end in a killed or exited, reaped worker.
 | Inline script opening study | readiness, opening and frame headers of 40 bytes each, 1–65,536 HTML bytes, 1–2,048 device px per axis and integral scale 1–3, 16 MiB RGBA, 2 s wall, 60 CPU s and 256 MiB peak resident memory per run, one document per pipe |
 | Local file | one file of 1–262,144 UTF-8 bytes, 1–2,048 device px per axis and 16 MiB RGBA per frame, offset and content height up to 1,048,576 px, 64 bytes of typed text per event, 2 s wall per operation, 60 CPU s and 256 MiB peak resident memory per run, one run at a time, plus the script row |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
-| Public page scripts | as the script row, but one task may use the whole 1.5 s script budget of a run (Ayan, 2026-12-31), 2 s wall, 60 CPU s and 256 MiB peak per run, 5 runs, 48 script files and answers of 4 MiB each, 6 MiB together, 24 sheets |
+| Public page scripts | as the script row, but one task may use the whole 1.5 s script budget of a run (Ayan, 2026-12-31), 2 s wall, 60 CPU s and 256 MiB peak per run, 5 runs, 48 script files and answers of 4 MiB each, 6 MiB together, 24 sheets, 32 presses repeated per page |
 
 In a disposable [VM queue study](docs/decisions/224-vm-queue.md)
 enforce one 1,000-slot bound before native job insertion and host
@@ -1987,6 +1988,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.93 | 2027-01-01 | [Presses on pages](docs/progress.md#presses-on-pages) open menus, tabs and sections that scripts control (M4, M5, B06–B09, J01–J03, S01–S04). |
 | 1.92 | 2027-01-01 | [Parts side by side](docs/progress.md#parts-side-by-side) load six files of a page at once (M4, N01–N05, F01–F03, S01–S04). |
 | 1.91 | 2026-12-31 | [Scripts on public pages](docs/progress.md#scripts-on-public-pages) run in their own sealed worker before a page is drawn (M4, M5, F01–F04, J01–J03, S01–S04, V01–V04). |
 | 1.90 | 2026-12-31 | [News fronts](docs/progress.md#news-fronts) show headlines over photos, and the Guardian opens (M4, R02–R09, F03, S03). |

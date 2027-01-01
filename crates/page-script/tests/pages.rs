@@ -17,6 +17,7 @@ fn page(html: &str) -> ScriptRequest {
         opened: 1_798_775_000_000,
         inline: true,
         last: false,
+        presses: vec![],
         html: html.into(),
         files: vec![],
     }
@@ -33,6 +34,10 @@ fn body(request: &ScriptRequest) -> String {
         panic!("{reply:?} {notes:?}")
     };
     let html = String::from_utf8(html).unwrap();
+    // The marks for presses have tests of their own.
+    let mut parts = html.split(" data-be-press=\"");
+    let first = parts.next().unwrap().to_owned();
+    let html = parts.fold(first, |all, part| all + part.split_once('"').unwrap().1);
     let start = html.find("<body>").unwrap() + 6;
     html[start..html.rfind("</body>").unwrap()]
         .trim()
@@ -249,4 +254,16 @@ fn a_repeated_run_gives_the_same_answer() {
     let first = body(&page(html));
     std::thread::sleep(Duration::from_millis(5));
     assert_eq!(body(&page(html)), first);
+}
+
+#[test]
+fn a_library_learns_which_selectors_it_has_to_answer_itself() {
+    let tried = write(
+        "const out = []; for (const s of ['p:visible', 'p:eq(0)', 'p:hover', 'p:-webkit-autofill', 'p:not(:first)']) {\
+           try { out.push(out_.matches(s)); } catch (e) { out.push(e.name); } } say(out);",
+    );
+    assert_eq!(
+        tried,
+        "<p id=\"out\">SyntaxError,SyntaxError,false,false,SyntaxError</p>"
+    );
 }

@@ -40,7 +40,7 @@ class HTMLElement extends Element {
     return false;
   }
   click() {
-    fire(this, new MouseEvent("click", { bubbles: true, cancelable: true, composed: true }));
+    clickOn(this);
   }
   focus() {
     if (active !== this) {

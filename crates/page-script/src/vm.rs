@@ -20,6 +20,9 @@ const PATIENCE: f64 = 4_000.;
 const COMPLETE: u32 = 1_000;
 const FEW: usize = 16;
 
+/// The same for the answer to one press.
+const ANSWER: f64 = 1_000.;
+
 const CLOSING: Duration = Duration::from_millis(500);
 
 const MODEL: &[&str] = &[
@@ -41,6 +44,7 @@ const MODEL: &[&str] = &[
     include_str!("../js/tags.js"),
     include_str!("../js/fields.js"),
     include_str!("../js/media.js"),
+    include_str!("../js/press.js"),
     include_str!("../js/markup.js"),
     include_str!("../js/document.js"),
     include_str!("../js/ranges.js"),
@@ -134,6 +138,10 @@ pub fn run(input: &ScriptRequest, limits: Limits, notes: &mut Notes) -> Result<E
             .map_err(err)?;
         drop(ctx.catch());
         let advance: Function = call("advance").map_err(|e| e.to_string())?;
+        // Every press starts once the page has come to rest, as it did when
+        // the person saw it. The page then gets time to answer.
+        let mut presses = input.presses.iter();
+        let mut patience = PATIENCE;
         loop {
             // A job that fails is one broken reaction. The page goes on.
             while Instant::now() < limit.get() && !matches!(step(&ctx), Ok(false)) {}
@@ -142,9 +150,16 @@ pub fn run(input: &ScriptRequest, limits: Limits, notes: &mut Notes) -> Result<E
                 break;
             }
             limit.set(end.min(Instant::now() + limits.task));
-            match advance.call::<_, bool>((PATIENCE,)).catch(&ctx) {
+            match advance.call::<_, bool>((patience,)).catch(&ctx) {
                 Ok(true) => {}
-                Ok(false) => break,
+                Ok(false) => {
+                    let Some(number) = presses.next() else { break };
+                    let press = call("press").and_then(|f| f.call::<_, bool>((*number,)));
+                    if !press.catch(&ctx).map_err(err)? {
+                        return Ok(End::Kept);
+                    }
+                    patience += ANSWER;
+                }
                 // Only the time or heap limit gets past the page's guards.
                 Err(e) => {
                     notes.reports.push(format!("stopped: {e}"));

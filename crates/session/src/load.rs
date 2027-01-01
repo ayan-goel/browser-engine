@@ -17,6 +17,8 @@ pub(crate) struct Load {
     pub document: u64,
     pub plan: Plan,
     pub search_allowed: bool,
+    /// For the presses on this page, if its scripts ran.
+    replay: Option<Box<protocol::ScriptRequest>>,
     stage: Stage,
 }
 
@@ -67,6 +69,7 @@ impl Load {
                 document,
                 plan,
                 search_allowed: false,
+                replay: None,
                 stage,
             },
             effect,
@@ -83,6 +86,7 @@ impl Load {
             document: surface.document(),
             plan,
             search_allowed,
+            replay: None,
             stage: Stage::Painting {
                 base,
                 surface: Box::new(surface),
@@ -230,6 +234,7 @@ impl Load {
             self.plan.entry.scroll,
             context.renders.clone(),
         );
+        surface.answers_presses(self.replay.take());
         out.extend(surface.paint()?);
         self.stage = Stage::Painting {
             base,

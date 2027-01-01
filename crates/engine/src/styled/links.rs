@@ -26,7 +26,9 @@ pub(super) fn register(
     attributes: &std::collections::BTreeMap<String, String>,
     scene: &mut Scene,
 ) -> Option<usize> {
-    let target = if name == "a" {
+    let target = if let Some(own) = doc.targets.and_then(|all| all.get(&id)) {
+        own
+    } else if name == "a" {
         let href = attributes.get("href")?;
         // Reserve the control namespace for the separate page table.
         if href.starts_with('\u{1f}') {
@@ -34,7 +36,7 @@ pub(super) fn register(
         }
         href
     } else {
-        doc.targets?.get(&id)?
+        return None;
     };
     let index = scene.links.len();
     scene.links.push(target.clone());

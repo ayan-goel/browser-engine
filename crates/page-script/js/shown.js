@@ -19,6 +19,8 @@ function displayRules() {
       n.localName === "style" ||
       (n.localName === "link" && /stylesheet/.test(n._a.get("rel") || "") && !n._a.has("disabled")),
   )) {
+    // What a page says to readers without scripts does not hold here.
+    if (el.closest("noscript")) continue;
     const media = el._a.get("media");
     if (media && !host.media(media)) continue;
     texts.push(

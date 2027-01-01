@@ -195,6 +195,7 @@ return {
   open,
   plan,
   advance,
+  press,
   close,
   weigh: () => weigh(document),
   reports,

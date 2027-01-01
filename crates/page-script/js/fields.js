@@ -59,6 +59,7 @@ const Input = kind(
       this._checked = !!v;
       if (v) this._a.set("checked", "");
       else this._a.delete("checked");
+      restyle(this);
     },
     get type() {
       return (this._a.get("type") || "text").toLowerCase();

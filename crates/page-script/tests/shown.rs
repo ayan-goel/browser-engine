@@ -16,6 +16,7 @@ fn page(html: String) -> ScriptRequest {
         opened: 1_798_775_000_000,
         inline: true,
         last: false,
+        presses: vec![],
         html: html.into_bytes(),
         files: vec![],
     }
@@ -88,6 +89,16 @@ fn pictures_that_only_count_visits_are_left_out() {
         html.contains("a.png") && !html.contains("scorecard"),
         "{html}"
     );
+}
+
+#[test]
+fn rules_for_readers_without_scripts_do_not_hold() {
+    let html = "<noscript><style>p{display:none}</style></noscript><p>Text</p><script>\
+        const p = document.querySelector('p'); p.textContent = getComputedStyle(p).display;</script>";
+    let ScriptReply::Document(html) = reply(&page(html.into())) else {
+        panic!("no document")
+    };
+    assert!(String::from_utf8(html).unwrap().contains("<p>block</p>"));
 }
 
 #[test]
