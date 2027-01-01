@@ -42,6 +42,7 @@ enum BrokerLimits {
     static let packet = 12 << 20
     static let document = 2 << 20
     static let sheet = 2 << 20
+    static let script = 4 << 20
     static let parts: ClosedRange<UInt64> = 2...129
     static let name = 2048
     static let exchange: UInt64 = 35_000_000_000
@@ -55,7 +56,7 @@ enum BrokerLimits {
                         _ role: UInt8, _ length: Int) -> Bool {
         guard tab > 0, document > 0 else { return false }
         if role == 0 { return operation == 1 && (1...url).contains(length) }
-        return (1...2).contains(role) && parts.contains(operation) && (1...name).contains(length)
+        return (1...5).contains(role) && parts.contains(operation) && (1...name).contains(length)
     }
 
     static func validReply(role: UInt8, status: UInt32, http: UInt16, media: UInt16,
@@ -69,10 +70,13 @@ enum BrokerLimits {
         guard http == 0, (1...self.url).contains(url), body >= 0 else { return false }
         switch role {
         case 0:
-            // Only the document may add the broker's site search permission.
-            return media == 1 && (blocks & ~0x43) == 0 && body <= document
+            // Only the document may carry these permissions, for a site search
+            // and for the page's inline scripts.
+            return media == 1 && (blocks & ~0x63) == 0 && body <= document
         case 1: return media == 2 && blocks == 0 && body <= sheet
         case 2: return (3...7).contains(media) && blocks == 0 && body <= packet
+        case 3, 4: return media == 8 && blocks == 0 && body <= script
+        case 5: return (9...10).contains(media) && blocks == 0 && body <= script
         default: return false
         }
     }

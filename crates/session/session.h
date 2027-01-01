@@ -41,6 +41,9 @@ int32_t session_resize(void *session, uint16_t width, uint16_t height);
 // view set here. A frame narrower than that view was drawn less densely,
 // because the page did not fit the renderer's limits.
 int32_t session_view(void *session, uint16_t width, uint16_t height, uint8_t tenths);
+// Say that this package has a script worker. Off until then, and a page
+// keeps the document that its server sent.
+int32_t session_run_scripts(void *session, bool on);
 int32_t session_scroll(void *session, uint64_t document, uint32_t offset);
 int32_t session_pan(void *session, uint64_t document, int32_t delta, uint32_t offset);
 // The frame's document and operation, and a point in that frame.
@@ -68,7 +71,8 @@ enum {
     BrokerTimeout = 9,
     BrokerLost = 10,
 };
-enum { MediaHTML = 1, MediaCSS = 2, MediaPNG = 3, MediaJPEG = 4, MediaGIF = 5 };
+enum { MediaHTML = 1, MediaCSS = 2, MediaPNG = 3, MediaJPEG = 4, MediaGIF = 5,
+       MediaScript = 8, MediaJSON = 9, MediaText = 10 };
 typedef struct {
     uint64_t document, operation;
     uint32_t status;
@@ -78,7 +82,8 @@ typedef struct {
     const uint8_t *body;
     size_t body_length;
     // Required on HTML success. Bits 0 and 1 block style elements and
-    // attributes respectively. Bit 6 permits site search. Other receipts require zero.
+    // attributes respectively. Bit 5 lets
+    // inline scripts run and bit 6 permits site search. Other receipts require zero.
     uint8_t style_blocks;
 } SessionReceipt;
 // Keep every nonnull buffer readable for its full length through the call.
@@ -96,7 +101,7 @@ int32_t session_render(void *session, uint64_t document, uint64_t operation,
 
 enum {
     EffectOpen = 1,     // Text is the URL for the broker.
-    EffectScan = 2,     // Data is the renderer request.
+    EffectScan = 2,     // Data is the request, for the script worker in mode 12.
     EffectFetch = 3,    // Text is the reference, with a role.
     EffectRaster = 4,   // Data is the renderer request.
     EffectCommit = 5,   // Text is the address, data the first frame's RGBA.
@@ -119,7 +124,7 @@ enum {
     ReasonTimeout = 9,
     ReasonUnavailable = 10,
 };
-enum { RoleStyle = 1, RoleImage = 2 };
+enum { RoleStyle = 1, RoleImage = 2, RoleScript = 3, RoleCode = 4, RoleData = 5 };
 
 // Fields that an effect does not use are zero. The history flags describe
 // the tab after the event, so they are valid on every effect.

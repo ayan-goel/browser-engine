@@ -38,7 +38,8 @@ impl Broker {
             .min_by_key(|(_, fetch)| match fetch.get.kind() {
                 None => 0,
                 Some(Subresource::Style) => 1,
-                Some(Subresource::Image) => 2,
+                Some(Subresource::Script | Subresource::Code | Subresource::Data) => 2,
+                Some(Subresource::Image) => 3,
             })?;
         let fetch = self.pending.remove(index);
         let dispatch = Dispatch {

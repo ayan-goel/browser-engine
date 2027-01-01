@@ -11,6 +11,8 @@ mod hop;
 mod ledger;
 #[path = "trial/limits.rs"]
 mod limits;
+#[path = "trial/scripts.rs"]
+mod scripts;
 #[path = "trial/site.rs"]
 mod site;
 #[path = "../tests/support/mod.rs"]

@@ -119,6 +119,7 @@ impl Host {
                     Subresource::Image => {
                         received("https://fixture.test/i.gif", MediaType::Gif, b"GIF89a")
                     }
+                    other => panic!("nothing here asks for {other:?}"),
                 }),
             },
             Work::Scan(phase) => {

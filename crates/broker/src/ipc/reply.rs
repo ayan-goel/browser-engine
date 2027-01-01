@@ -1,7 +1,7 @@
 use super::contract::Contract;
 use super::wire::{Id, URL_LIMIT};
 use super::{Delivery, Error, MediaType, Subresource, Url};
-use resources::Origin;
+use resources::{Origin, page};
 use std::io::{Read, Write};
 
 pub(super) struct Content {
@@ -13,10 +13,14 @@ pub(super) struct Content {
 
 // The upper two bits bind even an empty error to the pending role.
 // Requests never set either bit, so a reflected frame cannot be a reply.
+// Scripts and data share the bits of a sheet. Their own codes below and the
+// sequence number tell them apart.
 fn role_bits(role: Option<Subresource>) -> u8 {
     match role {
         None => 0x40,
-        Some(Subresource::Style) => 0x80,
+        Some(Subresource::Style | Subresource::Script | Subresource::Code | Subresource::Data) => {
+            0x80
+        }
         Some(Subresource::Image) => 0xc0,
     }
 }
@@ -37,7 +41,9 @@ impl Id {
                     MediaType::Html if self.contract == Contract::Public => {
                         match content.style_blocks {
                             bits @ 0..=3 => 21 + bits,
-                            bits if bits & !3 == resources::page::SEARCH => 32 + (bits & 3),
+                            bits if bits & !3 == page::SEARCH => 32 + (bits & 3),
+                            bits if bits & !3 == page::INLINE => 40 + (bits & 3),
+                            bits if bits & !3 == page::INLINE | page::SEARCH => 44 + (bits & 3),
                             _ => return Err(Error::Malformed),
                         }
                     }
@@ -48,6 +54,9 @@ impl Id {
                     MediaType::Gif => 8,
                     MediaType::Svg => 25,
                     MediaType::Webp => 27,
+                    MediaType::Script => 28,
+                    MediaType::Json => 29,
+                    MediaType::Text => 30,
                 };
                 let url = content.url.document_key().as_bytes();
                 let length = 2 + url.len() + content.body.len();
@@ -129,9 +138,20 @@ impl Id {
                 MediaType::Html
             }
             (code @ 32..=35, None) if self.contract == Contract::Public => {
-                blocks = resources::page::SEARCH | (code - 32);
+                blocks = page::SEARCH | (code - 32);
                 MediaType::Html
             }
+            (code @ 40..=43, None) if self.contract == Contract::Public => {
+                blocks = page::INLINE | (code - 40);
+                MediaType::Html
+            }
+            (code @ 44..=47, None) if self.contract == Contract::Public => {
+                blocks = page::INLINE | page::SEARCH | (code - 44);
+                MediaType::Html
+            }
+            (28, Some(Subresource::Script | Subresource::Code)) => MediaType::Script,
+            (29, Some(Subresource::Data)) => MediaType::Json,
+            (30, Some(Subresource::Data)) => MediaType::Text,
             (5, Some(Subresource::Style)) => MediaType::Css,
             (6, Some(Subresource::Image)) => MediaType::Png,
             (7, Some(Subresource::Image)) => MediaType::Jpeg,

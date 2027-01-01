@@ -6,7 +6,8 @@
 #include <string.h>
 #include <sys/stat.h>
 
-enum { Header = 32, MaxRequest = Header + (14 << 20), MinRequest = Header + 13, Scaled = 9, Panned = 10 };
+enum { Header = 32, MaxRequest = Header + (14 << 20), MinRequest = Header + 13, Scaled = 9, Panned = 10,
+       Script = 12 };
 
 static bool raster(RenderJob job) { return job.mode == 3 || job.mode == Scaled || job.mode == Panned; }
 
@@ -21,7 +22,8 @@ static bool reader(int fd) {
 static bool valid_call(RenderJob job, size_t count, uint64_t deadline) {
     uint64_t begin = now();
     size_t prefix = job.mode == Panned ? 5 : job.mode == Scaled ? 1 : 0;
-    return job.tab && job.document && job.request && (job.mode == 1 || job.mode == 2 || raster(job)) &&
+    return job.tab && job.document && job.request &&
+           (job.mode == 1 || job.mode == 2 || job.mode == Script || raster(job)) &&
            count >= MinRequest + prefix && count <= MaxRequest &&
            begin < deadline && deadline - begin <= 12000000000ULL;
 }
@@ -61,6 +63,11 @@ static uint8_t *receive_reply(RenderJob job, int fd, Transfer *transfer) {
         !matches(job, header)) return NULL;
     // The launcher does not parse a window from the request. Bound by
     // role here, then Rust checks against the client's exact window.
+    if (job.mode == Script) {
+        // A list of files, a document or an empty answer. Rust checks each.
+        if (header[3] < 13 || header[3] > 15 || payload(header) > (2 << 20)) return NULL;
+        return receive_body(fd, header, transfer);
+    }
     size_t limit = raster(job) ? 14 + 512 + (16 << 20) + (512 << 10) : 128 * (2 + 2048);
     unsigned tag = job.mode == Panned ? 11 : raster(job) ? 6 : job.mode + 3;
     if (header[3] == 7 || header[3] == 8) {

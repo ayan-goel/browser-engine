@@ -158,3 +158,9 @@ pub(super) fn all_inline(list: &[String]) -> bool {
     }
     allow
 }
+
+/// Whether the list gives up its hosts and keywords for nonces and hashes.
+pub(super) fn strict(list: &[String]) -> bool {
+    list.iter()
+        .any(|word| word.eq_ignore_ascii_case("'strict-dynamic'"))
+}

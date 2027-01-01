@@ -13,7 +13,9 @@ mod policy;
 mod request;
 mod response;
 mod search;
+mod site;
 pub use search::Search;
+pub use site::same_site;
 mod url;
 
 pub use origin::Origin;
@@ -29,10 +31,16 @@ pub mod page {
     /// permission to offer search. The renderer sees only bits zero and one.
     pub const SEARCH: u8 = 0x40;
 
+    /// INVARIANT: Only a final public HTML receipt can say that the page's
+    /// header policies let its inline scripts run. The renderer never sees it.
+    pub const INLINE: u8 = 0x20;
+
     /// The document alone, as UTF-8.
     pub const HTML: usize = 2 << 20;
     /// All stylesheets of a page together, so also any one of them.
     pub const SHEET: usize = 2 << 20;
+    /// One script or one reply to a script.
+    pub const SCRIPT: usize = 4 << 20;
     /// Every delivered body. The renderer's packet also holds names and
     /// headers, so it can still refuse the last part of a full page.
     pub const PACKET: usize = 12 << 20;

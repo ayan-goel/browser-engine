@@ -62,7 +62,20 @@ final class PageLauncher: NSObject, NSXPCListenerDelegate, PageRenderer {
         }
         defer { free(packet) }
 
-        let tool = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/Raster")
+        // INVARIANT: The mode picks one of two fixed tools, each with its own
+        // name and pinned hash. Page scripts never reach the one that draws,
+        // and a package without a script worker refuses the mode.
+        #if PAGE_SCRIPTS
+        let worker = mode == 12 ? (file: "Script", name: Identity.script, pin: "ScriptCDHash")
+                                : (file: "Raster", name: Identity.raster, pin: "NestedCDHash")
+        #else
+        guard mode != 12 else {
+            reply(PageReceipt.refused.rawValue, 0, nil, 0)
+            return
+        }
+        let worker = (file: "Raster", name: Identity.raster, pin: "NestedCDHash")
+        #endif
+        let tool = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/" + worker.file)
         let progress = owner.remoteObjectProxyWithErrorHandler { _ in } as! PageProgress
         #if BOUND_RASTER
         guard let child = try? BoundRaster(tool: tool) else {
@@ -76,7 +89,7 @@ final class PageLauncher: NSObject, NSXPCListenerDelegate, PageRenderer {
         }
         if result.receipt != PageReceipt.unconfirmed.rawValue { pending = nil }
         #else
-        guard let requirement = Identity.workerRequirement(Identity.raster),
+        guard let requirement = Identity.workerRequirement(worker.name, key: worker.pin),
               Identity.verify(tool, against: requirement) == errSecSuccess else {
             retired = true
             reply(PageReceipt.untrusted.rawValue, 0, nil, 0)

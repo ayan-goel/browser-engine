@@ -160,6 +160,9 @@ fn load(
                         {
                             flags |= resources::page::SEARCH;
                         }
+                        if rules == Contract::Public && broker.permits_inline(request.document())? {
+                            flags |= resources::page::INLINE;
+                        }
                         flags
                     } else {
                         0

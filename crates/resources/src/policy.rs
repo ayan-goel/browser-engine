@@ -30,6 +30,10 @@ pub enum MediaType {
     /// Only a public image reply. The controlled path never admits one.
     Svg,
     Webp,
+    /// Text for the script worker. Nothing else ever reads these three.
+    Script,
+    Json,
+    Text,
 }
 
 impl MediaType {
@@ -38,6 +42,8 @@ impl MediaType {
             Self::Html => None,
             Self::Css => Some(Subresource::Style),
             Self::Png | Self::Gif | Self::Jpeg | Self::Svg | Self::Webp => Some(Subresource::Image),
+            Self::Script => Some(Subresource::Script),
+            Self::Json | Self::Text => Some(Subresource::Data),
         }
     }
 }

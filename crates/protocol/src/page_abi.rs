@@ -1,6 +1,6 @@
 //! Native Pages.h boundary. The caller supplies its own pending operation,
 //! role and window. No reply chooses its allocation budget or authority.
-use crate::{Error, Failure, Operation, PageFrame, PageScan, Phase, Window};
+use crate::{Error, Failure, Operation, PageFrame, PageScan, Phase, ScriptReply, Window};
 use std::ptr;
 
 mod owned;
@@ -18,6 +18,8 @@ const INVALID: i32 = 1;
 const DOCUMENT_FAILED: i32 = 2;
 const LAYOUT_FAILED: i32 = 3;
 const HEADER: usize = 32;
+/// One run of a page's scripts, which answers with no frame and no names.
+const SCRIPTS: u32 = 12;
 
 fn phase(mode: u32) -> Result<Phase, Error> {
     match mode {
@@ -33,6 +35,7 @@ extern "C" fn page_reply_limit(mode: u32, window: Window) -> usize {
     match mode {
         // Drawing densely changes no size. The window already counts pixels.
         3 | 9 | 10 => PageFrame::max_reply(window).unwrap_or(0),
+        SCRIPTS if window.pixel_bytes().is_ok() => ScriptReply::MAX_REPLY,
         _ if phase(mode).is_ok() && window.pixel_bytes().is_ok() => PageScan::MAX_REPLY,
         _ => 0,
     }
@@ -135,6 +138,20 @@ unsafe extern "C" fn page_names_read(
             Owned::names(PageScan::read_names(input, op, phase(mode)?)?)
         })
     }
+}
+
+/// Check a reply of the script worker. The session decodes it again.
+// SAFETY: The caller keeps count bytes readable for this call.
+#[unsafe(no_mangle)]
+unsafe extern "C" fn page_script_check(id: PageOperation, bytes: *const u8, count: usize) -> i32 {
+    if bytes.is_null() || !(HEADER..=ScriptReply::MAX_REPLY).contains(&count) {
+        return INVALID;
+    }
+    // SAFETY: Checked for null and bounded just above.
+    let packet = unsafe { std::slice::from_raw_parts(bytes, count) };
+    let reply = Operation::new(id.tab, id.document, id.operation)
+        .and_then(|op| ScriptReply::read(packet, op));
+    if reply.is_ok() { ACCEPTED } else { INVALID }
 }
 
 // SAFETY: Only one free of the original accepted pointer is permitted.

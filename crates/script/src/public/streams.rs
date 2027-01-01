@@ -34,6 +34,12 @@ pub fn valid() -> bool {
         && pipe(io::stderr().as_fd(), libc::O_WRONLY)
 }
 
+/// The same for a worker whose launcher sends its error stream nowhere.
+#[allow(dead_code, reason = "Only the public page worker has no error pipe.")]
+pub fn exchange() -> bool {
+    pipe(io::stdin().as_fd(), libc::O_RDONLY) && pipe(io::stdout().as_fd(), libc::O_WRONLY)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

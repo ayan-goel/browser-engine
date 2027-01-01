@@ -13,13 +13,21 @@ pub(crate) struct Demands {
 
 impl Demands {
     pub fn permits(&self, kind: Subresource, target: &Url, page: &Origin, moved: bool) -> bool {
-        // No linked sheet can prove its integrity in this engine yet.
-        !(self.integrity && kind == Subresource::Style)
-            && self.policies.permits(kind, target, page, moved)
+        // No linked sheet or script can prove its integrity here yet.
+        let proven = matches!(
+            kind,
+            Subresource::Style | Subresource::Script | Subresource::Code
+        );
+        !(self.integrity && proven) && self.policies.permits(kind, target, page, moved)
     }
 
     pub fn permits_search(&self) -> bool {
         !self.legacy_csp && self.policies.permits_search()
+    }
+
+    /// Whether scripts written in the page itself may run.
+    pub fn permits_inline(&self) -> bool {
+        !self.integrity && !self.legacy_csp && self.policies.permits_inline()
     }
 
     pub fn blocks_inline_script(&self) -> bool {
@@ -107,6 +115,18 @@ fn content(request: &Get, response: Response) -> Result<(MediaType, Vec<u8>), St
             let sheet = sheet.ok_or(StaticError::MediaType)?;
             let text = charset::decode(&body, sheet.charset.as_deref(), false);
             Ok((MediaType::Css, text.into_bytes()))
+        }
+        Some(Subresource::Script | Subresource::Code) => {
+            let code = declared.filter(|d| media::script(&d.essence));
+            let code = code.ok_or(StaticError::MediaType)?;
+            let text = charset::decode(&body, code.charset.as_deref().or(Some("utf-8")), false);
+            Ok((MediaType::Script, text.into_bytes()))
+        }
+        Some(Subresource::Data) => {
+            let declared = declared.ok_or(StaticError::MediaType)?;
+            let media = media::data(&declared.essence).ok_or(StaticError::MediaType)?;
+            let label = declared.charset.as_deref().or(Some("utf-8"));
+            Ok((media, charset::decode(&body, label, false).into_bytes()))
         }
         Some(Subresource::Image) => {
             let essence = declared.as_ref().map_or("", |d| &d.essence);

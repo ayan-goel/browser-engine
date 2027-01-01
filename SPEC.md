@@ -1248,7 +1248,7 @@ owner and the ordinary service builds separate.
 sandboxed broker may receive outbound access. Limit use to DNS and deliberate
 user-initiated public HTTPS GET documents with same-origin CSS and images.
 Keep the shell, renderer and script worker offline. Exclude logins,
-downloads and submissions outside the limited site search below. No script fetches. The first static load
+downloads and submissions outside the limited site search below. Script fetches follow [the same-site rule](docs/decisions/328-page-scripts.md). The first static load
 still excludes script execution. [ADR 036](docs/decisions/036-broker-authority.md)
 requires verified isolation, including removal of cross-document storage,
 before public loading. This approval does not open the gate.
@@ -1548,6 +1548,14 @@ This approval grants no public load, extra network destination, storage,
 submission or distribution. The first load remains static. Any change
 requires the reviewed script gates and explicit inclusion in the final
 request for approval of the exact page and build.
+
+**Public page scripts · 2026-12-31.** [ADR 328](docs/decisions/328-page-scripts.md)
+enables them in the local HTTPS browser. The worker stays offline. The broker
+fetches the script files that a page names and, at a script's request, data
+and code from the same site only: HTTPS, GET, no credentials or cookies.
+Anything broader needs the owner's yes. Scripts finish before the first
+frame, and a page whose scripts fail shows as its server sent it. The rules
+below still govern the fixture workers and the static trial.
 
 For [classic inline scripts](docs/decisions/272-inline-script-policy.md),
 classify only the current, accepted public HTML response. Intersect
@@ -1900,6 +1908,7 @@ scripts and malformed messages end in a killed or exited, reaped worker.
 | Inline script opening study | readiness, opening and frame headers of 40 bytes each, 1–65,536 HTML bytes, 1–2,048 device px per axis and integral scale 1–3, 16 MiB RGBA, 2 s wall, 60 CPU s and 256 MiB peak resident memory per run, one document per pipe |
 | Local file | one file of 1–262,144 UTF-8 bytes, 1–2,048 device px per axis and 16 MiB RGBA per frame, offset and content height up to 1,048,576 px, 64 bytes of typed text per event, 2 s wall per operation, 60 CPU s and 256 MiB peak resident memory per run, one run at a time, plus the script row |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
+| Public page scripts | as the script row, but one task may use the whole 1.5 s script budget of a run (Ayan, 2026-12-31), 2 s wall, 60 CPU s and 256 MiB peak per run, 5 runs, 48 script files and answers of 4 MiB each, 6 MiB together, 24 sheets |
 
 In a disposable [VM queue study](docs/decisions/224-vm-queue.md)
 enforce one 1,000-slot bound before native job insertion and host
@@ -1978,6 +1987,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.91 | 2026-12-31 | [Scripts on public pages](docs/progress.md#scripts-on-public-pages) run in their own sealed worker before a page is drawn (M4, M5, F01–F04, J01–J03, S01–S04, V01–V04). |
 | 1.90 | 2026-12-31 | [News fronts](docs/progress.md#news-fronts) show headlines over photos, and the Guardian opens (M4, R02–R09, F03, S03). |
 | 1.89 | 2026-12-31 | [Imported sheets](docs/progress.md#imported-sheets) give pages the rules behind `@import` (M4, R02, R05, B06, S03). |
 | 1.88 | 2026-12-31 | [Whole sheets and floats](docs/progress.md#whole-sheets-and-floats) complete the front pages of GitHub, ESPN and Amazon (M4, R02, R05–R06, S03). |

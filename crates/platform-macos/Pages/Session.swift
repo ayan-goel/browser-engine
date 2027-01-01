@@ -45,6 +45,9 @@ final class PageSession {
         guard let value = session_new(tab, width, height, counter) else { throw PageFailure.session }
         self.tab = tab
         handle = value
+        #if PAGE_SCRIPTS
+        guard session_run_scripts(value, true) == SessionAccepted else { throw PageFailure.session }
+        #endif
     }
 
     deinit { session_free(handle) }

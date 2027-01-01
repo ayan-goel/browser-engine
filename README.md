@@ -20,8 +20,9 @@ sites' own search boxes.
 | ![A Wikipedia article](docs/images/wikipedia.webp) | ![BBC News](docs/images/bbc.webp) |
 | ![A GitHub repository](docs/images/github.webp) | ![The search sheet over python.org](docs/images/site-search.webp) |
 
-Public pages run no JavaScript and load no web fonts yet, so pages that need
-either look plainer or stay blank.
+Pages run their JavaScript once, before they are drawn, so sites that build
+themselves in the browser appear. Buttons that need JavaScript do nothing
+yet, sign-in is not supported, and web fonts are replaced by system ones.
 
 ## Inside the browser
 
@@ -34,10 +35,10 @@ either look plainer or stay blank.
 - **Networking.** The engine separates fetching from rendering. A broker
   handles resource requests and is the only part of the app with network
   permission. It checks certificates with webpki and macOS.
-- **Scripting.** An isolated QuickJS worker runs interactive fixtures with
-  DOM updates, events, forms, and in-memory fetch. The broker checks
-  [inline script policy](docs/decisions/272-inline-script-policy.md)
-  in offline tests. Public pages still run no scripts.
+- **Scripting.** QuickJS runs the scripts of each page in a process of its
+  own, without files or network. They can read data from the same site
+  through the broker, [without cookies](docs/decisions/328-page-scripts.md).
+  If they fail, the page shows as its server sent it.
 
 ## Run
 

@@ -77,6 +77,9 @@ impl Document {
             (1, 0) => None,
             (2.., 1) => Some(Subresource::Style),
             (2.., 2) => Some(Subresource::Image),
+            (2.., 3) => Some(Subresource::Script),
+            (2.., 4) => Some(Subresource::Code),
+            (2.., 5) => Some(Subresource::Data),
             _ => return Err(Error::Malformed),
         };
         // A refusal before transmission still consumes the session operation.
@@ -104,6 +107,9 @@ impl Document {
                 MediaType::Gif => 5,
                 MediaType::Svg => 6,
                 MediaType::Webp => 7,
+                MediaType::Script => 8,
+                MediaType::Json => 9,
+                MediaType::Text => 10,
             },
             style_blocks: if kind.is_none() {
                 self.client.style_blocks(self.id)?

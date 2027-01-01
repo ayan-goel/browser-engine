@@ -6,6 +6,7 @@ pub fn kinds(effects: &[Effect]) -> Vec<&'static str> {
     let kind = |effect: &Effect| match effect {
         Effect::Open { .. } => "open",
         Effect::Scan { .. } => "scan",
+        Effect::Script { .. } => "script",
         Effect::Fetch { .. } => "fetch",
         Effect::Raster { .. } => "raster",
         Effect::Commit { .. } => "commit",

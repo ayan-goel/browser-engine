@@ -1,15 +1,19 @@
 #![forbid(unsafe_code)]
 //! Only v4 carries the broker policy and exact page window on every request.
 use crate::{Awaiting, Band, Effect, Event, Reason, Ticket};
-use protocol::{Error, Failure, Operation, PageFrame, PageScan, Phase, Scale};
+use protocol::{Error, Failure, Operation, PageFrame, PageScan, Phase, Scale, ScriptReply};
 
 /// Bound the caller's slice before decoding.
 pub(crate) fn max_reply(awaiting: Awaiting) -> usize {
     match awaiting {
         Awaiting::Names(_) => PageScan::MAX_REPLY,
+        Awaiting::Scripts => ScriptReply::MAX_REPLY,
         Awaiting::Pixels(band) => PageFrame::max_reply(band.window()).unwrap_or(0),
     }
 }
+
+/// The launcher's name for one run of a page's scripts.
+pub(crate) const SCRIPT_MODE: u8 = 12;
 
 pub(crate) fn scan_mode(phase: Phase) -> u8 {
     phase as u8
@@ -61,6 +65,9 @@ pub(crate) fn encode(tab: u64, effect: &Effect) -> Option<Result<Vec<u8>, Reason
             (Scale::ONE, None) => packet.request().write(&mut bytes, id),
             (scale, None) => packet.request().write_scaled(&mut bytes, id, scale),
         }),
+        Effect::Script { ticket, request } => {
+            operation(ticket).and_then(|id| request.write(&mut bytes, id))
+        }
         _ => return None,
     };
     Some(result.map(|()| bytes).map_err(refused))
@@ -79,6 +86,10 @@ pub(crate) fn decode(
             ticket,
             result: reply
                 .and_then(|bytes| PageScan::read_names(bytes, id()?, phase).map_err(refused)),
+        },
+        Awaiting::Scripts => Event::Scripted {
+            ticket,
+            result: reply.and_then(|bytes| ScriptReply::read(bytes, id()?).map_err(refused)),
         },
         Awaiting::Pixels(band) => Event::Painted {
             ticket,

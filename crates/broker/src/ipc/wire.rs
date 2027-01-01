@@ -93,7 +93,13 @@ impl Id {
             None => 1,
             Some(Subresource::Style) => 2,
             Some(Subresource::Image) => 3,
+            Some(Subresource::Script) => 4,
+            Some(Subresource::Code) => 5,
+            Some(Subresource::Data) => 6,
         };
+        if tag > 3 && self.contract != Contract::Public {
+            return Err(Error::Malformed);
+        }
         out.write_all(&self.header(tag, name.len()))?;
         out.write_all(name.as_bytes())?;
         out.flush()?;
@@ -109,6 +115,9 @@ impl Id {
             1 => None,
             2 => Some(Subresource::Style),
             3 => Some(Subresource::Image),
+            4 if self.contract == Contract::Public => Some(Subresource::Script),
+            5 if self.contract == Contract::Public => Some(Subresource::Code),
+            6 if self.contract == Contract::Public => Some(Subresource::Data),
             _ => return Err(Error::Malformed),
         };
         self.check_request(kind, length)?;

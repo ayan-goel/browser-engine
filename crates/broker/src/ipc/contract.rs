@@ -96,6 +96,7 @@ impl Contract {
             (Self::Fixture, MediaType::Css) => 64 * 1024,
             (Self::Public, MediaType::Html) => page::HTML,
             (Self::Public, MediaType::Css) => page::SHEET,
+            (Self::Public, MediaType::Script | MediaType::Json | MediaType::Text) => page::SCRIPT,
             _ => self.total(),
         };
         if length > limit.min(remaining) {

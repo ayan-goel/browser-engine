@@ -74,3 +74,5 @@ and [results](../progress.md#inline-script-policy).
 [ADR 274](274-script-handoff.md) checks one opening in memory. Authentication of real process endpoints remains open.
 
 [ADR 293](293-static-script-guard.md) checks for accidental inclusion of the script bindings in the static trial.
+
+[ADR 328](328-page-scripts.md) activates page scripts in the local HTTPS browser and widens the subset.

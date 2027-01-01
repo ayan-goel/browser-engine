@@ -1,0 +1,26 @@
+[package]
+name = "page-script"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+engine = { path = "../engine" }
+protocol = { path = "../protocol" }
+resources = { path = "../resources" }
+rquickjs = { version = "=0.15.0", features = ["loader"] }
+libc = { version = "0.2.192", optional = true }
+
+[features]
+# Builds only against the patched engine, like the other script workers.
+reserved-vm = ["dep:libc"]
+# Linux tests only. The worker refuses to compile with it on macOS.
+unconfined-test = ["reserved-vm"]
+# Named by the shared confinement check. No recipe here selects it.
+denial-root-test = ["reserved-vm"]
+
+[[bin]]
+name = "page-script"
+path = "src/main.rs"
+required-features = ["reserved-vm"]

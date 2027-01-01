@@ -58,7 +58,7 @@ fn any_named_origin_loads_with_its_query_and_binds_later_references() {
         let response = match work.kind {
             None => HTML,
             Some(Style) => CSS,
-            Some(Image) => GIF,
+            Some(_) => GIF,
         };
         answer(broker, &work, response)
     })

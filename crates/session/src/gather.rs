@@ -1,7 +1,11 @@
 #![forbid(unsafe_code)]
+use crate::scripts::Sheets;
 use crate::{Band, BrokerFailure, Counter, Effect, Packet, Reason, Received, Ticket, Viewport};
 use protocol::{Error, Operation, PageAssembly, Phase, References};
 use resources::{Get, MediaType, Subresource, Url};
+
+/// Calls after the one that opens a document. The broker has the same limit.
+const ATTEMPTS: u64 = 128;
 
 /// Both discovery passes and their fetches, one operation at a time.
 pub(crate) struct Gather {
@@ -16,6 +20,8 @@ pub(crate) struct Gather {
     renders: Counter,
     /// Whether a sheet of this round may name another one.
     imports: bool,
+    /// What the page's scripts already needed. Nothing is fetched twice.
+    sheets: Sheets,
 }
 
 #[derive(Clone, Copy)]
@@ -47,6 +53,7 @@ impl Gather {
         document: u64,
         viewport: Viewport,
         page: Received,
+        (sequence, sheets): (u64, Sheets),
         renders: Counter,
     ) -> Result<(Self, Effect), Reason> {
         // The broker service follows moves between origins with a fresh child
@@ -73,9 +80,10 @@ impl Gather {
             assembly,
             phase: Phase::Sheets,
             waiting: Waiting::Nothing,
-            sequence: 1,
+            sequence,
             renders,
             imports: false,
+            sheets,
         };
         let scan = gather.scan(Phase::Sheets)?;
         Ok((gather, scan))
@@ -188,11 +196,28 @@ impl Gather {
             let role = self.role();
             // Refuse a bad join here. The broker would refuse it before
             // sending and its sequence would no longer match this one.
-            let allowed = Get::public_document(self.base.clone())
-                .and_then(|page| page.subresource(role, &name))
-                .is_ok();
-            if !allowed {
+            let part = Get::public_document(self.base.clone())
+                .and_then(|page| page.subresource(role, &name));
+            let Ok(part) = part else {
                 out.push(self.omit(name, Reason::Address)?);
+                continue;
+            };
+            let address = part.url().document_key();
+            let here = |(known, _): &(String, _)| role == Subresource::Style && known == address;
+            if let Some(at) = self.sheets.iter().position(here) {
+                let (_, body) = self.sheets.swap_remove(at);
+                out.extend(self.attach(Ok(Received {
+                    final_url: self.base.clone(),
+                    media: MediaType::Css,
+                    body,
+                    style_blocks: 0,
+                }))?);
+                continue;
+            }
+            // The broker answers only so many calls for one page, and scripts
+            // may have used some of them.
+            if self.sequence > ATTEMPTS {
+                out.push(self.omit(name, Reason::TooLarge)?);
                 continue;
             }
             self.sequence += 1;

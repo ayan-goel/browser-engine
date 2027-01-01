@@ -21,6 +21,7 @@ enum Identity {
     #endif
     static let launcher = client + ".launcher"
     static let raster = launcher + ".raster"
+    static let script = launcher + ".script"
 
     static func clientRequirement(from service: Bundle) -> String? {
         // Sealing the service changes the enclosing app's CDHash. Bind the

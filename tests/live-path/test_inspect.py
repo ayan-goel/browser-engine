@@ -39,6 +39,21 @@ class Inspect(unittest.TestCase):
                     with self.subTest(role=role, child=child, i=i), self.assertRaises(SystemExit):
                         bundle.check_code(role, child, data + marker)
 
+    def test_page_scripts_run_in_one_program_without_socket_code(self):
+        whole = b"".join(bundle.PAGE_SCRIPTS)
+        table = bundle.roles(Path("a"), NAME, "sockets", False, True)
+        self.assertEqual(table["script"][2:], (NAME + ".launcher.script", {bundle.SANDBOX, bundle.INHERIT}))
+        self.assertNotIn("script", bundle.roles(Path("a"), NAME, "sockets", False))
+        bundle.check_code("script", "sockets", whole)
+        for data in (b"", bundle.PAGE_SCRIPTS[0], whole + bundle.MARK):
+            with self.assertRaises(SystemExit):
+                bundle.check_code("script", "sockets", data)
+        for role in set(table) - {"script"}:
+            for part in bundle.PAGE_SCRIPTS:
+                data = bundle.MARK if role == "child" else b""
+                with self.subTest(role=role), self.assertRaises(SystemExit):
+                    bundle.check_code(role, "sockets", data + part)
+
     def test_socket_code_stays_exclusive_to_the_selected_child(self):
         for role in bundle.roles(Path("a"), NAME, "sockets", True):
             wrong = b"" if role == "child" else bundle.MARK
@@ -48,6 +63,7 @@ class Inspect(unittest.TestCase):
     def test_reusable_browser_has_its_own_identity_and_only_one_grant(self):
         name = "local.browser-engine.https"
         for other, child, options in [(NAME, "sockets", ["--browser"]), (name, "replies", ["--browser"]),
+                                      (name, "replies", ["--scripts"]), (NAME, "sockets", ["--scripts"]),
                                       (name, "sockets", ["--trial"]), (name, "sockets", [])]:
             with self.assertRaises(SystemExit):
                 bundle.online(other, child, options)
@@ -102,6 +118,15 @@ class Inspect(unittest.TestCase):
             changed[role][key] = "other"
             with self.subTest(role=role, key=key), self.assertRaises(SystemExit):
                 bundle.pins(changed, hashes)
+
+        hashes["script"] = "s"
+        with self.assertRaises(SystemExit):
+            bundle.pins(infos, hashes)
+        infos["launcher"]["ScriptCDHash"] = "s"
+        bundle.pins(infos, hashes)
+        del hashes["script"]
+        with self.assertRaises(SystemExit):
+            bundle.pins(infos, hashes)
 
 
 if __name__ == "__main__":

@@ -61,7 +61,8 @@ func loaded(_ box: ResultBox, _ media: UInt16, _ name: String) {
     guard let file = Bundle.main.resourceURL?.appendingPathComponent(name),
           let expected = try? Data(contentsOf: file) else { exit(1) }
     let receipt = box.take()
-    require(receipt.status == 0 && receipt.media == media && receipt.styleBlocks == 0 &&
+    // Nothing restricts the document, so its headers let inline scripts run.
+    require(receipt.status == 0 && receipt.media == media && receipt.styleBlocks == (media == 1 ? 0x20 : 0) &&
             receipt.body == expected && receipt.url == Data("https://fixture.test/\(name)".utf8),
             "exact fixture \(name), status \(receipt.status)")
 }

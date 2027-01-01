@@ -14,10 +14,16 @@ pub enum RequestError {
     LiteralMismatch,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum Subresource {
     Style,
     Image,
+    /// A script that the page's own markup or a module statement names.
+    Script,
+    /// A script that a running script asks for. Only from the page's site.
+    Code,
+    /// Data that a running script asks for. Only from the page's site.
+    Data,
 }
 
 /// A destination plan. The caller must separately establish navigation intent,
@@ -207,6 +213,8 @@ impl Get {
             Some(Subresource::Image) => {
                 "image/webp,image/svg+xml,image/png,image/*;q=0.8,*/*;q=0.5"
             }
+            Some(Subresource::Script | Subresource::Code) => "*/*",
+            Some(Subresource::Data) => "application/json,text/plain,*/*;q=0.5",
         };
         format!(
             "User-Agent: Mozilla/5.0 (Macintosh; arm64) BrowserEngine/0.1\r\nAccept: {accept}\r\n\

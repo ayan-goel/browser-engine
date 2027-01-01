@@ -12,6 +12,7 @@ mod gather;
 mod history;
 mod load;
 mod reason;
+mod scripts;
 mod surface;
 mod tab;
 mod wire;

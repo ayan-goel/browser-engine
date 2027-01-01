@@ -38,6 +38,31 @@ impl Declared {
     }
 }
 
+/// Whether a declared type may run as a script. A page that answers with its
+/// own error text must not have that text run.
+pub(super) fn script(essence: &str) -> bool {
+    matches!(
+        essence,
+        "text/javascript"
+            | "application/javascript"
+            | "application/x-javascript"
+            | "text/x-javascript"
+            | "application/ecmascript"
+            | "text/ecmascript"
+            | "text/javascript1.5"
+    )
+}
+
+/// Data for a script, which reads it as text or not at all.
+pub(super) fn data(essence: &str) -> Option<MediaType> {
+    match essence {
+        "application/json" => Some(MediaType::Json),
+        name if name.ends_with("+json") || name == "text/json" => Some(MediaType::Json),
+        name if name.starts_with("text/") || name.ends_with("xml") => Some(MediaType::Text),
+        _ => None,
+    }
+}
+
 /// Without a declaration, accept only bytes that visibly start a page.
 pub(super) fn sniff_text(body: &[u8]) -> Option<Text> {
     let start = body.trim_ascii_start();

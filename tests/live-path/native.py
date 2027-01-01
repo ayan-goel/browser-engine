@@ -31,12 +31,13 @@ def build(child, **extra):
                    check=True, env={**os.environ, **extra})
 
 
-def place(child):
-    return OUT / (child + "-checks" + ("-signed" if SIGNED else "")) / "Browser.app"
+def place(child, option=""):
+    scripts = "-scripts" if option == "--scripts" else ""
+    return OUT / (child + "-checks" + scripts + ("-signed" if SIGNED else "")) / "Browser.app"
 
 
 def run(child, option, seconds):
-    app = place(child).resolve()
+    app = place(child, option).resolve()
     done = subprocess.run([app / "Contents/MacOS/Browser", option], cwd="/", env={}, timeout=seconds,
                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
     pictures = OUT / "pictures"
@@ -126,6 +127,10 @@ subprocess.run(["sh", "crates/platform-macos/LivePath/build.sh", "replies", "--c
 for part in ("--single-error", "--single-ok", "--single-stop"):
     run("single", part, 60)
 run("sockets", "--sockets", 60)
+# The same app with its script worker. Its replies are compiled too.
+subprocess.run(["sh", "crates/platform-macos/LivePath/build.sh", "replies", "--checks", "--scripts", *SIGNED],
+               check=True)
+run("replies", "--scripts", 60)
 if INVENTORY:
     inventory.same(before, inventory.capture(tree))
 access()

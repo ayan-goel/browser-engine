@@ -144,7 +144,9 @@ fn the_page_loads_and_its_foreign_image_is_refused_without_a_lookup() {
     );
     assert_eq!(io.lookups, ["fixture.test"]);
     // An HTML reply, then a bodiless policy refusal under the image role.
-    assert!((0x40 | 21..=0x40 | 24).contains(&output[3]));
+    // The page's headers let its inline scripts run. The trial has no worker
+    // for them and its own rules refuse every script file.
+    assert!((0x40 | 40..=0x40 | 43).contains(&output[3]));
     assert_eq!(output[output.len() - 29], 0xc0 | 11);
 }
 

@@ -26,7 +26,7 @@ typedef struct { const char *const *names; size_t count; } PageNames;
 
 // The mode of a call and the tag of its request share one numbering.
 // A scaled raster has one more byte that says how densely to draw.
-enum { PageScanSheets = 1, PageScanImages = 2, PageRaster = 3, PageRasterScaled = 9, PageRasterPanned = 10 };
+enum { PageScanSheets = 1, PageScanImages = 2, PageRaster = 3, PageRasterScaled = 9, PageRasterPanned = 10, PageScripts = 12 };
 enum { PageAccepted = 0, PageInvalid = 1, PageDocumentFailed = 2, PageLayoutFailed = 3 };
 
 // The largest valid reply for this call including its header. Zero marks an
@@ -41,5 +41,7 @@ int32_t page_panned_read(PageOperation id, PageWindow window, uint32_t left,
                          const uint8_t *bytes, size_t count, const PageFrame **frame);
 int32_t page_names_read(PageOperation id, uint32_t mode, const uint8_t *bytes,
                         size_t count, const PageNames **names);
+// Accepted or invalid. The session decodes the same bytes again.
+int32_t page_script_check(PageOperation id, const uint8_t *bytes, size_t count);
 void page_frame_free(const PageFrame *frame);
 void page_names_free(const PageNames *names);

@@ -3,6 +3,7 @@
 # child. Only the explicit local HTTPS build and the historical trial
 # can give Broker.xpc a network grant. No build launches the app.
 # usage: build.sh replies|sockets|access [--checks] [--signed] | sockets --browser
+#        build.sh replies --checks --scripts [--signed]
 # Neither `make browser` nor `make local-browser` runs or needs this.
 set -eu
 test "$(uname -s -m)" = "Darwin arm64"
@@ -12,7 +13,7 @@ src="$host/LivePath"
 child=${1:?Expected replies, sockets or access}
 shift
 case "$child" in replies|sockets|access) ;; *) exit 2 ;; esac
-mode=--live-path checks= name=$child
+mode=--live-path checks= name=$child scripts=
 # Only activate.sh sets this, and ready.py still has to agree.
 trial=${LIVE_TRIAL_BUILD:-}
 for option; do
@@ -22,9 +23,13 @@ for option; do
             # with a browser that can actually connect.
             test "$#:$child:$trial:${SINGLE_PAGE_CHECKS:-}:${COMPOSITION_COUNTS:-}" = 1:sockets:::
             umask 077
-            mode=--https-browser name=https
+            mode=--https-browser name=https scripts=yes
             ;;
         --checks) checks=yes name="$name-checks" ;;
+        --scripts)
+            # The script worker with compiled replies, for its own check.
+            test "$child:$trial:${SINGLE_PAGE_CHECKS:-}" = replies::
+            scripts=yes name="$name-scripts" ;;
         --signed) mode=--signed-live-path name="$name-signed" ;;
         *) exit 2 ;;
     esac
@@ -35,6 +40,7 @@ if test "$mode" = --https-browser; then
     flags="$flags -D HTTPS_BROWSER"
     inspect=--browser
 fi
+test -z "$scripts" || flags="$flags -D PAGE_SCRIPTS"
 # The one-use control runs only with compiled replies and no grant.
 if test -n "${SINGLE_PAGE_CHECKS:-}"; then
     test "$child:$checks:$trial" = replies:yes:
@@ -44,6 +50,7 @@ fi
 if test -n "$trial"; then
     test "$child$checks$mode" = sockets--live-path
     python3 -IB "$src/ready.py"
+    test -z "$scripts"
     mode=--live-trial name=trial inspect=--trial
     flags="$flags -D LIVE_TRIAL"
 fi
@@ -64,11 +71,18 @@ set_key() { plutil -replace "$2" -string "$3" "$1/Contents/Info.plist"; }
 set_key "$app" CFBundleIdentifier "$identifier"
 set_key "$app" StudyBuild "$build"
 
-sh "$host/Renderer/build-pages.sh" "$launcher" "$mode"
+sh "$host/Renderer/build-pages.sh" "$launcher" "$mode" ${scripts:+--scripts}
 set_key "$launcher" CFBundleIdentifier "$identifier.launcher"
 set_key "$launcher" ClientBuild "$build"
 seal "$launcher/Contents/MacOS/Raster" "$identifier.launcher.raster" "$host/Renderer/Launcher/Raster.entitlements"
 pin_child "$launcher"
+if test -n "$scripts"; then
+    # A second tool with its own name, hash and nothing but the sandbox.
+    sh crates/page-script/worker.sh "$launcher/Contents/MacOS/Script"
+    seal "$launcher/Contents/MacOS/Script" "$identifier.launcher.script" "$host/Renderer/Launcher/Raster.entitlements"
+    set_key "$launcher" ScriptCDHash "$hash"
+    test -n "$inspect" || inspect=--scripts
+fi
 seal "$launcher" "$identifier.launcher" "$host/Bundle/Browser.entitlements"
 set_key "$app" NestedCDHash "$hash"
 sh "$src/broker.sh" "$app" "$build" "$mode" "$child"

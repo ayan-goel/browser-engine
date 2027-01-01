@@ -24,6 +24,8 @@ pub use frame::{Frame, TextRun};
 pub use grammar::Grammar;
 pub use harness::DiscoveryTab;
 pub use harness::{FixtureTab, PageTab, RasterTab};
+#[cfg(not(target_family = "wasm"))]
+pub use page::{Body, Need, ScriptReply, ScriptRequest};
 pub use page::{PageFrame, PageRequest, PageScan, Pan, Scale, Window};
 pub use raster::{HitRegion, RasterFrame, RasterRequest, Resource, local_target};
 pub use wire::{Operation, Reply, Request};

@@ -89,6 +89,20 @@ pub unsafe extern "C" fn session_activate(
     })
 }
 
+/// Say that this package has a script worker. Off until then.
+///
+/// # Safety
+/// The session is null or live and exclusively borrowed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn session_run_scripts(session: *mut Session, on: bool) -> i32 {
+    // SAFETY: The caller holds the only reference for this call.
+    let Some(session) = (unsafe { session.as_mut() }) else {
+        return INVALID;
+    };
+    session.tab.run_scripts(on);
+    super::ACCEPTED
+}
+
 /// # Safety
 /// The session is null or live and exclusively borrowed.
 #[unsafe(no_mangle)]

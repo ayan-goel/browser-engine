@@ -2,6 +2,7 @@ import AppKit
 
 // Usage: Browser --pages | --pan | --search | --refusals | --limits | --stops | --records | --release | --control
 //        Browser --sockets | --access
+//        Browser --scripts
 //        Browser --lose | --leave-idle | --leave-held | --recover
 //        Browser --single-ok | --single-error | --single-stop
 // Windows stay unordered, so nothing appears or takes focus.
@@ -38,6 +39,9 @@ Task { @MainActor in
         case ["--control"]: try await RefusalChecks().control()
         case ["--sockets"]: try await RefusalChecks().withoutPermission()
         case ["--access"]: try await PageChecks().probed()
+        #if PAGE_SCRIPTS
+        case ["--scripts"]: try await ScriptChecks().run()
+        #endif
         default: throw LiveFault("usage")
         }
         try await LiveCase.settled()

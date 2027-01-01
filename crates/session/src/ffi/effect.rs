@@ -96,12 +96,22 @@ fn describe(effect: Effect, packet: Vec<u8>) -> (Record, Current) {
             // even when the viewport changes during discovery.
             record.window(packet.request().window);
         }
+        // To the shell this is one more renderer call with a bounded reply.
+        Effect::Script { ticket, request } => {
+            record.kind = 2;
+            (record.document, record.operation) = (ticket.document, ticket.operation);
+            record.mode = wire::SCRIPT_MODE;
+            (record.width, record.height) = (request.width, request.height);
+        }
         Effect::Fetch { ticket, role, name } => {
             record.kind = 3;
             (record.document, record.operation) = (ticket.document, ticket.operation);
             record.role = match role {
                 Subresource::Style => 1,
                 Subresource::Image => 2,
+                Subresource::Script => 3,
+                Subresource::Code => 4,
+                Subresource::Data => 5,
             };
             current.text = name;
         }

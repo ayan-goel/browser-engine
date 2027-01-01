@@ -44,8 +44,12 @@ impl StudyReply {
             MediaType::Png => 8,
             MediaType::Jpeg => 9,
             MediaType::Gif => 10,
-            // This study serves no public page, so neither can arrive.
-            MediaType::Svg | MediaType::Webp => return Err(Error::Malformed),
+            // This study serves no public page, so none of these can arrive.
+            MediaType::Svg
+            | MediaType::Webp
+            | MediaType::Script
+            | MediaType::Json
+            | MediaType::Text => return Err(Error::Malformed),
         };
         // Keep the XPC copy smaller than the general v2 pipe budget.
         // All five fixtures fit. Never truncate a larger delivery.

@@ -45,6 +45,7 @@ struct PageCall {
                 }
                 return page_frame_read(id, window, bytes, raw.count, &frame)
             }
+            if mode == PageScripts { return page_script_check(id, bytes, raw.count) }
             var names: UnsafePointer<PageNames>?
             defer { page_names_free(names) }
             return page_names_read(id, mode, bytes, raw.count, &names)

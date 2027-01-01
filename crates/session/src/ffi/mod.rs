@@ -56,7 +56,9 @@ impl Session {
                 Some(Err(reason)) => {
                     // Nothing can be sent, so answer in the service's place.
                     // The tab then fails the load or halts the page.
-                    if let Effect::Scan { ticket, .. } | Effect::Raster { ticket, .. } = effect
+                    if let Effect::Scan { ticket, .. }
+                    | Effect::Raster { ticket, .. }
+                    | Effect::Script { ticket, .. } = effect
                         && let Some(awaiting) = self.tab.awaiting(ticket)
                     {
                         let reply = wire::decode(self.tab.id(), ticket, awaiting, Err(reason));

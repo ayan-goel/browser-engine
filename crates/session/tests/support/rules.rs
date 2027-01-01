@@ -75,7 +75,9 @@ impl Rules {
         self.before = history(tab);
         let (ticket, broker) = match event {
             Event::Broker { ticket, .. } => (Some(ticket), true),
-            Event::Scanned { ticket, .. } | Event::Painted { ticket, .. } => (Some(ticket), false),
+            Event::Scanned { ticket, .. }
+            | Event::Scripted { ticket, .. }
+            | Event::Painted { ticket, .. } => (Some(ticket), false),
             _ => (None, false),
         };
         self.asked = ticket.is_none();
@@ -142,7 +144,9 @@ impl Rules {
                 document.running.insert((true, 1));
                 self.documents.insert(ticket.document, document);
             }
-            Effect::Scan { ticket, .. } | Effect::Raster { ticket, .. } => {
+            Effect::Scan { ticket, .. }
+            | Effect::Script { ticket, .. }
+            | Effect::Raster { ticket, .. } => {
                 assert!(self.renders < ticket.operation, "an operation went back");
                 self.renders = ticket.operation;
                 let asked = self.asked;

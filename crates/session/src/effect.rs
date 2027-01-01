@@ -175,6 +175,11 @@ pub enum Effect {
         phase: Phase,
         packet: Packet,
     },
+    /// Run the page's scripts once in the script worker.
+    Script {
+        ticket: Ticket,
+        request: Box<protocol::ScriptRequest>,
+    },
     Fetch {
         ticket: Ticket,
         role: Subresource,

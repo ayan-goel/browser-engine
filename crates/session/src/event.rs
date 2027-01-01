@@ -65,6 +65,10 @@ pub enum Event {
         ticket: Ticket,
         result: Result<References, Reason>,
     },
+    Scripted {
+        ticket: Ticket,
+        result: Result<protocol::ScriptReply, Reason>,
+    },
     Painted {
         ticket: Ticket,
         result: Result<Painted, Reason>,

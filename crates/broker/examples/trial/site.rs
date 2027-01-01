@@ -132,7 +132,7 @@ pub fn plan(first: &str) -> Option<Vec<Step>> {
         "/hold" => alone("/hold", Hold),
         // A control. Its image is not planned, so the ledger must object.
         "/extra" => alone("/extra", Html(EXTRA)),
-        _ => super::limits::plan(first),
+        _ => super::scripts::plan(first).or_else(|| super::limits::plan(first)),
     }
 }
 

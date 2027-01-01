@@ -58,6 +58,9 @@ fn deliver(tab: &mut Host, work: Record, resource: Resource, mask: u8) {
         MediaType::Jpeg => 4,
         MediaType::Svg => 6,
         MediaType::Webp => 7,
+        MediaType::Script => 8,
+        MediaType::Json => 9,
+        MediaType::Text => 10,
     };
     let key = (work.document, work.operation);
     let url = resource.url.document_key().as_bytes();

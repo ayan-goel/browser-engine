@@ -8,7 +8,11 @@ use crate::{Origin, Subresource, Url};
 const STYLE: [&str; 3] = ["style-src-elem", "style-src", "default-src"];
 const ATTRIBUTE: [&str; 3] = ["style-src-attr", "style-src", "default-src"];
 const IMAGE: [&str; 2] = ["img-src", "default-src"];
+const SCRIPT: [&str; 3] = ["script-src-elem", "script-src", "default-src"];
+const CONNECT: [&str; 2] = ["connect-src", "default-src"];
 const SANDBOX: &str = "sandbox";
+/// Scripts here have no typed sinks, so a page that requires them gets none.
+const TYPED: &str = "require-trusted-types-for";
 
 /// Every policy of one document. A load must satisfy each of them, so
 /// adding a policy can only take permissions away.
@@ -41,7 +45,10 @@ impl Policy {
             if (STYLE.contains(&&*name)
                 || ATTRIBUTE.contains(&&*name)
                 || IMAGE.contains(&&*name)
-                || name == SANDBOX)
+                || SCRIPT.contains(&&*name)
+                || CONNECT.contains(&&*name)
+                || name == SANDBOX
+                || name == TYPED)
                 && policy.get(&name).is_none()
             {
                 policy
@@ -61,6 +68,15 @@ impl Policy {
             .iter()
             .find(|(known, _)| known == name)
             .map(|(_, value)| &value[..])
+    }
+
+    /// A sandbox with its own origin would hide the page from its scripts.
+    fn runs_scripts(&self) -> bool {
+        let keeps = |list: &[String], word: &str| list.iter().any(|w| w.eq_ignore_ascii_case(word));
+        self.get(TYPED).is_none()
+            && self
+                .get(SANDBOX)
+                .is_none_or(|list| keeps(list, "allow-scripts") && keeps(list, "allow-same-origin"))
     }
 
     /// The most specific directive present decides alone. A fallback never
@@ -88,11 +104,34 @@ impl Policies {
         let names = match kind {
             Subresource::Style => &STYLE[..],
             Subresource::Image => &IMAGE[..],
+            Subresource::Script | Subresource::Code => &SCRIPT[..],
+            Subresource::Data => &CONNECT[..],
         };
+        let asked = matches!(kind, Subresource::Code | Subresource::Data);
+        let scripted = asked || kind == Subresource::Script;
+        // INVARIANT: What a running script asks for stays on the page's own
+        // site, at every hop and whatever the page's policy would allow.
+        if asked && !crate::same_site(document, target) {
+            return false;
+        }
         self.0.iter().all(|policy| {
-            policy
-                .effective(names)
-                .is_none_or(|list| source::matches(list, target, document, redirected))
+            (!scripted || policy.runs_scripts())
+                && policy.effective(names).is_none_or(|list| {
+                    // Such a list trusts only scripts with a nonce, and the
+                    // broker does not know which elements carry one.
+                    !(scripted && source::strict(list))
+                        && source::matches(list, target, document, redirected)
+                })
+        })
+    }
+
+    /// Scripts written in the page, and those in its attributes.
+    pub fn permits_inline(&self) -> bool {
+        self.0.iter().all(|policy| {
+            policy.runs_scripts()
+                && policy
+                    .effective(&SCRIPT)
+                    .is_none_or(|list| source::all_inline(list) && !source::strict(list))
         })
     }
 

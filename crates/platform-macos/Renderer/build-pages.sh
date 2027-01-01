@@ -25,6 +25,14 @@ if [ "${2:-}" = --fixture ]; then
     page_profile "$3" "$4" "$5"
     set -- "$service" "$6"
 fi
+scripts=
+if [ "${3:-}" = --scripts ]; then
+    # Only the trial app's recipe packages a script worker beside Raster.
+    case "$2" in --live-path|--signed-live-path|--https-browser) ;; *) exit 2 ;; esac
+    test "$#" = 3
+    scripts=yes
+    set -- "$1" "$2"
+fi
 test "$#" -le 2
 cp "$launcher/Info.plist" "$service/Contents"
 sh tests/build-renderer.sh
@@ -49,6 +57,7 @@ case "${2:-}" in
     --live-trial) set -- -D LIVE_PATH -D LOCAL_DEVELOPMENT -D LIVE_TRIAL ;;
     *) exit 2 ;;
 esac
+test -z "$scripts" || set -- "$@" -D PAGE_SCRIPTS
 # Only the composition's own test copy counts launches. See run.sh there.
 counted=
 if [ "${COMPOSITION_COUNTS:-}" = 1 ]; then

@@ -4,10 +4,20 @@
 M2 includes the owner's mixed-scale waiver.
 J1–J3 passed on the isolated worker. M5 still needs S1–S3.
 M4 reached a live HTTPS page. The development browser checks public
-chains with webpki and macOS. Public scripts and distribution remain disabled.
+chains with webpki and macOS, and runs page scripts in an offline worker.
+Distribution remains disabled.
 
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
+
+## Scripts on public pages
+
+**2026-12-31 · Revision 1.91 · M4, M5, F01–F04, J01–J03, S01–S04, V01–V04**
+
+Pages that build themselves with JavaScript now appear, such as DuckDuckGo
+and SoundCloud, and menus that wait for it work on python.org and USA.gov.
+Each run gets its own process without files or network.
+[ADR 328](decisions/328-page-scripts.md) has the design, limits and gaps.
 
 ## News fronts
 

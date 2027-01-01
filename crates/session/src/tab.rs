@@ -34,6 +34,7 @@ pub struct Tab {
 pub enum Awaiting {
     Names(Phase),
     Pixels(Band),
+    Scripts,
 }
 
 impl Tab {
@@ -44,6 +45,7 @@ impl Tab {
                 tab,
                 viewport,
                 renders,
+                scripts: false,
             },
             documents,
             history: History::default(),
@@ -59,6 +61,11 @@ impl Tab {
 
     pub fn id(&self) -> u64 {
         self.context.tab
+    }
+
+    /// Only a shell whose package has the script worker turns this on.
+    pub fn run_scripts(&mut self, on: bool) {
+        self.context.scripts = on;
     }
 
     pub fn address(&self) -> Option<&Url> {
@@ -87,6 +94,9 @@ impl Tab {
         let page = self.page.as_ref().and_then(|page| page.running(ticket));
         page.map(Awaiting::Pixels).or_else(|| {
             let load = self.load.as_ref()?;
+            if load.scripting(ticket) {
+                return Some(Awaiting::Scripts);
+            }
             let names = load.gather().and_then(|gather| gather.names(ticket));
             names
                 .map(Awaiting::Names)
@@ -157,6 +167,9 @@ impl Tab {
             }),
             Event::Scanned { ticket, result } => self.advance(&mut out, |load, context, out| {
                 load.scanned(ticket, result, context, out)
+            }),
+            Event::Scripted { ticket, result } => self.advance(&mut out, |load, context, out| {
+                load.scripted(ticket, result, context, out)
             }),
             Event::Painted { ticket, result } => self.painted(ticket, result, &mut out),
         }

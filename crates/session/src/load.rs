@@ -1,12 +1,15 @@
 #![forbid(unsafe_code)]
 use crate::gather::Gather;
 use crate::history::Plan;
+use crate::scripts::{Scripts, Sheets};
 use crate::surface::{Arrival, Surface};
 use crate::{
     Band, BrokerFailure, Counter, Effect, Frame, Painted, Reason, Received, Ticket, Viewport,
 };
 use protocol::References;
 use resources::Url;
+
+mod scripting;
 
 /// One provisional document. It owns everything a commit needs and touches
 /// nothing visible, so dropping it is a complete cancellation.
@@ -25,6 +28,7 @@ pub(crate) enum BrokerRole {
 
 enum Stage {
     Opening,
+    Scripting(Box<Scripts>),
     // Only allocate the manifest or provisional surface during its own
     // stage. Keeping either inline bloats every pending open.
     Gathering(Box<Gather>),
@@ -44,6 +48,8 @@ pub(crate) struct Context {
     pub tab: u64,
     pub viewport: Viewport,
     pub renders: Counter,
+    /// Whether this build has a script worker to send pages to.
+    pub scripts: bool,
 }
 
 impl Load {
@@ -91,6 +97,10 @@ impl Load {
         }
     }
 
+    pub fn scripting(&self, ticket: Ticket) -> bool {
+        matches!(&self.stage, Stage::Scripting(scripts) if scripts.awaits(ticket))
+    }
+
     pub fn surface(&mut self) -> Option<&mut Surface> {
         match &mut self.stage {
             Stage::Painting { surface, .. } => Some(surface),
@@ -111,6 +121,7 @@ impl Load {
         match &self.stage {
             Stage::Opening => (ticket.document == self.document && ticket.operation == 1)
                 .then_some(BrokerRole::Document),
+            Stage::Scripting(scripts) => scripts.resource(ticket).map(BrokerRole::Fetch),
             Stage::Gathering(gather) => gather.resource(ticket).map(BrokerRole::Fetch),
             Stage::Painting { .. } => None,
         }
@@ -134,17 +145,25 @@ impl Load {
                 // INVARIANT: No renderer reply or obsolete scan can grant
                 // access. Keep the permission on the provisional load.
                 self.search_allowed = page.style_blocks & resources::page::SEARCH != 0;
-                page.style_blocks &= !resources::page::SEARCH;
-                let (gather, scan) = Gather::start(
-                    context.tab,
-                    self.document,
-                    context.viewport,
-                    page,
-                    context.renders.clone(),
-                )?;
-                self.stage = Stage::Gathering(Box::new(gather));
-                out.push(scan);
-                Ok(())
+                let inline = page.style_blocks & resources::page::INLINE != 0;
+                page.style_blocks &= !(resources::page::SEARCH | resources::page::INLINE);
+                if context.scripts {
+                    let (tab, document) = (context.tab, self.document);
+                    let renders = context.renders.clone();
+                    match Scripts::start(tab, document, context.viewport, page, inline, renders) {
+                        Ok((scripts, effect)) => {
+                            self.stage = Stage::Scripting(Box::new(scripts));
+                            out.push(effect);
+                            return Ok(());
+                        }
+                        Err(whole) => page = *whole,
+                    }
+                }
+                self.gather_from(page, 1, vec![], context, out)
+            }
+            Stage::Scripting(scripts) => {
+                let step = scripts.attach(result)?;
+                self.follow(step, context, out)
             }
             Stage::Gathering(gather) => {
                 out.extend(gather.attach(result)?);
@@ -152,6 +171,27 @@ impl Load {
             }
             Stage::Painting { .. } => Ok(()),
         }
+    }
+
+    fn gather_from(
+        &mut self,
+        page: Received,
+        sequence: u64,
+        sheets: Sheets,
+        context: &Context,
+        out: &mut Vec<Effect>,
+    ) -> Result<(), Reason> {
+        let (gather, scan) = Gather::start(
+            context.tab,
+            self.document,
+            context.viewport,
+            page,
+            (sequence, sheets),
+            context.renders.clone(),
+        )?;
+        self.stage = Stage::Gathering(Box::new(gather));
+        out.push(scan);
+        Ok(())
     }
 
     pub fn scanned(

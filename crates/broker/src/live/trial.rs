@@ -36,6 +36,8 @@ impl Scope {
         match kind {
             None => url.as_str() == self.page.as_str(),
             Some(Subresource::Style | Subresource::Image) => url.origin() == self.page.origin(),
+            // The one-page trial is static.
+            Some(_) => false,
         }
     }
 

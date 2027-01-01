@@ -82,6 +82,10 @@ def main():
     check_graph(workspace, "script", "script engine resources inflate", allowed=runtime)
     check_graph(workspace, "script", "script:reserved-vm engine resources inflate",
                 features="reserved-vm", allowed=runtime)
+    # The worker for public pages also speaks the renderer's wire. It has no
+    # client, and the address rules in resources do no I/O.
+    check_graph(workspace, "page-script", "page-script:reserved-vm engine protocol resources inflate",
+                features="reserved-vm", allowed=runtime)
 
     host = Path("crates/platform-macos")
     sandbox = {"com.apple.security.app-sandbox"}

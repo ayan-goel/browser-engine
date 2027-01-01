@@ -1,4 +1,4 @@
-"""Check the five signed roles of the trial app: grants, pins, socket code."""
+"""Check the signed roles of the trial app: grants, pins, script and socket code."""
 from pathlib import Path
 import plistlib
 import re
@@ -13,14 +13,16 @@ INHERIT = "com.apple.security.inherit"
 CLIENT = "com.apple.security.network.client"
 # The real child prints this on a refused launch, so it survives stripping.
 MARK = b"browser-engine network child"
+# Two parts of the page model that only the script worker embeds.
+PAGE_SCRIPTS = b"const view = { width: host.width, height: host.height };", b"const modular = (el) =>"
 
 
-def roles(app, identifier, child, trial):
+def roles(app, identifier, child, trial, scripts=False):
     """Only the broker of a signed online package may hold the grant."""
     broker = app / "Contents/XPCServices/Broker.xpc"
     launcher = app / "Contents/XPCServices/Launcher.xpc"
     tool = "Network" if child == "sockets" else "Controlled"
-    return {
+    table = {
         "app": (app, app / "Contents/MacOS/Browser", identifier, {SANDBOX}),
         "broker": (broker, broker / "Contents/MacOS/Broker", identifier + ".broker",
                    {SANDBOX, CLIENT} if trial else {SANDBOX}),
@@ -28,6 +30,11 @@ def roles(app, identifier, child, trial):
         "launcher": (launcher, launcher / "Contents/MacOS/Launcher", identifier + ".launcher", {SANDBOX}),
         "raster": (None, launcher / "Contents/MacOS/Raster", identifier + ".launcher.raster", {SANDBOX, INHERIT}),
     }
+    if scripts:
+        # The one program with a script engine. It holds what Raster holds.
+        table["script"] = (None, launcher / "Contents/MacOS/Script", identifier + ".launcher.script",
+                           {SANDBOX, INHERIT})
+    return table
 
 
 def approval_digest(fields):
@@ -64,6 +71,10 @@ def judge(role, actual, fields, name, grants):
 def pins(infos, hashes):
     expected = {("app", "NestedCDHash"): "launcher", ("app", "BrokerCDHash"): "broker",
                 ("launcher", "NestedCDHash"): "raster", ("broker", "NestedCDHash"): "child"}
+    if "script" in hashes:
+        expected["launcher", "ScriptCDHash"] = "script"
+    elif "ScriptCDHash" in infos["launcher"]:
+        raise SystemExit("launcher pins a script worker that is not here")
     for (holder, key), role in expected.items():
         if infos[holder].get(key) != hashes[role]:
             raise SystemExit(f"{holder} does not pin {role}")
@@ -73,10 +84,13 @@ def pins(infos, hashes):
 
 
 def check_code(role, child, data):
-    # INVARIANT: the first trial is static even in a sockets build.
-    # Reject either binding independently of the executable filename.
+    # INVARIANT: page scripts run in one program that has no socket code.
+    # Judge by content, independently of the executable filename.
     if any(marker in data for marker in inline_payload.MARKERS):
         raise SystemExit(f"{role} contains script bindings")
+    found = [marker in data for marker in PAGE_SCRIPTS]
+    if any(found) if role != "script" else not all(found):
+        raise SystemExit(f"{role} page script bindings")
     if (MARK in data) is not (role == "child" and child == "sockets"):
         raise SystemExit(f"{role} socket code")
 
@@ -99,8 +113,8 @@ def check_trust(role, identifier, imports):
         raise SystemExit(f"{role} unexpected trust imports")
 
 
-def inspect(app, identifier, child, trial):
-    table = roles(app, identifier, child, trial)
+def inspect(app, identifier, child, trial, scripts=False):
+    table = roles(app, identifier, child, trial, scripts)
     programs = {path for path in app.rglob("MacOS/*")}
     if programs != {binary for _, binary, _, _ in table.values()}:
         raise SystemExit("unexpected programs in the bundle")
@@ -127,6 +141,11 @@ def inspect(app, identifier, child, trial):
 
 
 def online(identifier, child, options):
+    if options == ["--scripts"]:
+        # Compiled replies only. This package can reach no site.
+        if child != "replies" or identifier == "local.browser-engine.https":
+            raise SystemExit(2)
+        return False
     if options not in ([], ["--trial"], ["--browser"]) or (options and child != "sockets"):
         raise SystemExit(2)
     if (options == ["--browser"]) != (identifier == "local.browser-engine.https"):
@@ -136,8 +155,11 @@ def online(identifier, child, options):
 
 def main():
     app, identifier, child = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
-    digest = inspect(app, identifier, child, online(identifier, child, sys.argv[4:]))
-    print(f"Checked five roles, exact grants, four pins and socket code ({child}). "
+    options = sys.argv[4:]
+    scripts = options in (["--browser"], ["--scripts"])
+    digest = inspect(app, identifier, child, online(identifier, child, options), scripts)
+    count = "six roles, exact grants, five" if scripts else "five roles, exact grants, four"
+    print(f"Checked {count} pins and socket code ({child}). "
           f"App CodeDirectory SHA-256 {digest}")
 
 

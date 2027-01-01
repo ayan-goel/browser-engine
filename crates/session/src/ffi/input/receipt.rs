@@ -59,7 +59,7 @@ pub(super) unsafe fn decode(
     // INVARIANT: Only the current HTML open can set policy. Reject a
     // mismatched role or impossible length before touching either range.
     if receipt.http_status != 0
-        || receipt.style_blocks & !page::SEARCH > 3
+        || receipt.style_blocks & !(page::SEARCH | page::INLINE) > 3
         || (receipt.style_blocks != 0 && !matches!(role, BrokerRole::Document))
     {
         return Err(BrokerFailure::Lost);
@@ -77,6 +77,9 @@ pub(super) unsafe fn decode(
         (BrokerRole::Fetch(Subresource::Image), 5) => MediaType::Gif,
         (BrokerRole::Fetch(Subresource::Image), 6) => MediaType::Svg,
         (BrokerRole::Fetch(Subresource::Image), 7) => MediaType::Webp,
+        (BrokerRole::Fetch(Subresource::Script | Subresource::Code), 8) => MediaType::Script,
+        (BrokerRole::Fetch(Subresource::Data), 9) => MediaType::Json,
+        (BrokerRole::Fetch(Subresource::Data), 10) => MediaType::Text,
         _ => return Err(BrokerFailure::Lost),
     };
     if receipt.body_length > page::PACKET {

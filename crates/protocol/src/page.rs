@@ -6,11 +6,15 @@ mod frame;
 mod request;
 mod scale;
 mod scan;
+#[cfg(not(target_family = "wasm"))]
+mod script;
 pub(crate) mod title;
 pub use frame::{PageFrame, Pan};
 pub use request::PageRequest;
 pub use scale::Scale;
 pub use scan::PageScan;
+#[cfg(not(target_family = "wasm"))]
+pub use script::{Body, Need, ScriptReply, ScriptRequest};
 
 const VERSION: u8 = 4;
 const HEADER: usize = 32;

@@ -20,6 +20,8 @@ mod policy_tests;
 mod public_tests;
 mod reply;
 #[cfg(test)]
+mod script_tests;
+#[cfg(test)]
 mod stop_tests;
 #[cfg(test)]
 mod tests;

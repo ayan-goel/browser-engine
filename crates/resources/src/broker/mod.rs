@@ -149,6 +149,13 @@ impl Broker {
         Ok(doc.demands.style_blocks())
     }
 
+    /// Whether the page's own scripts may run, as its final response says.
+    pub fn permits_inline(&self, document: DocumentId) -> Result<bool, BrokerError> {
+        let doc = self.document(document)?;
+        doc.base.as_ref().ok_or(BrokerError::NotReady)?;
+        Ok(matches!(self.mode, Mode::Public) && doc.demands.permits_inline())
+    }
+
     /// INVARIANT: only final public HTML installs a base and its demands.
     /// A redirect, missing generation or controlled fixture cannot opt in.
     pub fn inline_script_policy(&self, document: DocumentId) -> Result<InlineScripts, BrokerError> {

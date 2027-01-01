@@ -31,6 +31,7 @@ check:
 	python3 -B benchmarks/test_viewport_alloc.py
 	python3 -B benchmarks/test_apple.py
 	sh tests/single-engine.sh
+	sh tests/page-script/run.sh
 	shasum -a 256 -c tests/fixtures/SHA256SUMS
 	shasum -a 256 -c tests/fixtures/SANS-SHA256SUMS
 	shasum -a 256 -c tests/wpt/SHA256SUMS
