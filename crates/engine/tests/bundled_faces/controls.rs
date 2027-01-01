@@ -58,7 +58,7 @@ fn order_fallback_and_priority_use_the_final_request() {
 fn only_active_author_sheets_contribute_and_nothing_survives_resize() {
     let source = format!(
         "<link rel=stylesheet href=theme><link rel=stylesheet href=gone>\
-        <link rel=stylesheet disabled href=skip><link rel=stylesheet integrity=x href=skip>\
+        <link rel=stylesheet disabled href=skip><link rel=stylesheet integrity=sha256-AAAA href=skip>\
         <style media=print>@font-face{{font-family:Book;src:{MONO}}}</style>\
         <style>@media(min-width:80px){{@font-face{{font-family:Book;src:{MONO}}}}}</style>\
         <p style='font-family:Book,monospace'>1234</p>"
@@ -81,6 +81,7 @@ fn only_active_author_sheets_contribute_and_nothing_survives_resize() {
             css::InlinePolicy {
                 block_elements: blocked,
                 block_attributes: false,
+                ..Default::default()
             },
             width,
         );

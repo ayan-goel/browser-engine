@@ -47,6 +47,7 @@ mod generated;
 mod graphic;
 pub(crate) use graphic::Natural;
 mod inline_shift;
+mod integrity;
 mod length;
 mod lengths;
 mod limits;
@@ -141,6 +142,11 @@ pub(crate) fn paint(text: &str, current: u32) -> Option<u32> {
 const MAX_PARTS: usize = 20_000;
 
 /// The text of a sheet by the address a page or another sheet gives it.
+/// Whether a file is the one that an `integrity` attribute describes.
+pub fn integrity_holds(attribute: &str, file: &str) -> bool {
+    integrity::holds(attribute, file)
+}
+
 pub type Linked<'r, 'a> = &'r dyn Fn(&str) -> Option<&'a str>;
 
 fn elements(doc: &Document) -> Vec<NodeId> {
@@ -183,6 +189,9 @@ pub fn compute<'a>(
 pub struct InlinePolicy {
     pub block_elements: bool,
     pub block_attributes: bool,
+    /// The caller compared every described sheet with its `integrity` itself,
+    /// since it hands out text that differs from the file.
+    pub sheets_checked: bool,
 }
 
 pub fn compute_with_policy<'a>(

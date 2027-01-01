@@ -67,6 +67,7 @@ fn page_document(bytes: &[u8]) -> Result<(Document, Preamble), Failure> {
     let mut doc = html::parse([bytes], None).map_err(|_| Failure::Document)?;
     // A policy counts wherever it stands, even inside a closed section.
     let mut preamble = Preamble::read(&doc);
+    preamble.describe(&doc);
     preamble.sections = doc.fold();
     Ok((doc, preamble))
 }
@@ -77,6 +78,8 @@ fn restrict(policy: &mut css::InlinePolicy, preamble: &Preamble) {
     let blocks = preamble.style_blocks();
     policy.block_elements |= blocks & 1 != 0;
     policy.block_attributes |= blocks & 2 != 0;
+    // `Sheets` does this, before it moves any address in a sheet.
+    policy.sheets_checked = true;
 }
 
 fn layout(request: Request) -> Reply {

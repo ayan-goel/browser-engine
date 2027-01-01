@@ -31,6 +31,7 @@ impl PageRequest {
         engine::css::InlinePolicy {
             block_elements: self.style_blocks & 1 != 0,
             block_attributes: self.style_blocks & 2 != 0,
+            sheets_checked: false,
         }
     }
 

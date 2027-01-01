@@ -195,3 +195,15 @@ fn escaped_color_functions_respect_hex_length_and_one_terminator() {
     let html = r"<style>.f\6f o { color:red }</style><p id=x class=foo>";
     assert_eq!(style(html, "x").color, 0xff0000ff);
 }
+
+#[test]
+fn a_described_sheet_applies_only_if_it_is_that_sheet() {
+    // printf 'p{color:#f00}' | openssl dgst -sha256 -binary | base64
+    let page = "<link rel=stylesheet href=a integrity=\"sha256-GLQdtUtqalg17YvtdkwvFwXLz3qP3KJYZoDUe6CPFKE=\"><p id=x>";
+    let doc = parse([page.as_bytes()], None).unwrap();
+    for (sheet, applies) in [("p{color:#f00}", true), ("p{color:#f00} ", false)] {
+        let styles = compute(&doc, &|_| Some(sheet));
+        let red = styles.values().any(|style| style.color == 0xff0000ff);
+        assert_eq!(red, applies, "{sheet}");
+    }
+}

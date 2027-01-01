@@ -47,7 +47,7 @@ fn only_eligible_sheets_can_require_a_new_style_pass() {
         <style media='(min-width:9000px)'>@media all{a{color:red}}</style>
         <link rel=stylesheet media='screen and (width:321px)' href=unused>
         <link rel=stylesheet disabled href=unused>
-        <link rel=stylesheet integrity=invalid href=unused>
+        <link rel=stylesheet integrity=sha256-AAAA href=unused>
         <link rel='stylesheet alternate' href=unused>
         <style>@media (min-width:640px){a{color:red}}</style><a>";
     let doc = parse([source.as_bytes()], None).unwrap();
@@ -55,6 +55,7 @@ fn only_eligible_sheets_can_require_a_new_style_pass() {
         let policy = InlinePolicy {
             block_elements,
             block_attributes: false,
+            ..Default::default()
         };
         let (styles, dependent) = compute_for_width(&doc, &|_| panic!(), policy, 320.);
         assert_eq!(dependent, !block_elements);
@@ -91,6 +92,7 @@ fn sheet_order_importance_and_both_policy_bits_survive_nested_blocks() {
         let policy = InlinePolicy {
             block_elements,
             block_attributes,
+            ..Default::default()
         };
         let (styles, dependent) = compute_for_width(&doc, &sheet, policy, 320.);
         assert!(dependent);

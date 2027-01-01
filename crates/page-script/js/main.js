@@ -49,7 +49,7 @@ function started(el) {
     return;
   }
   later(() => {
-    if (!found) return ended(el, "error");
+    if (!found || !expected(el, found)) return ended(el, "error");
     execute(el, found.body, url);
     ended(el, "load");
   });
@@ -121,8 +121,13 @@ function open() {
     }
   return whole && scripts.every((s) => s.found !== null);
 }
+// A page may say which file it means. Another one under that name never runs.
+const expected = (el, found) => {
+  const described = el._a.get("integrity");
+  return !described || host.holds(described, found.body);
+};
 function play(item) {
-  if (item.found) {
+  if (item.found && expected(item.el, item.found)) {
     execute(item.el, item.found.body, item.src === undefined ? page.href : item.url);
     if (item.src !== undefined) ended(item.el, "load");
   } else if (item.src !== undefined) ended(item.el, "error");

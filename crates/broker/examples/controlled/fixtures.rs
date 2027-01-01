@@ -15,7 +15,7 @@ pub(super) fn fixture(path: &str) -> Option<Vec<u8>> {
         ),
         "/protected" => (
             "text/html",
-            b"<link rel=stylesheet href=color.css integrity=required><p>Offline text",
+            b"<link rel=stylesheet href=color.css integrity=sha256-AAAA><p>Offline text",
         ),
         "/partial" => (
             "text/html",

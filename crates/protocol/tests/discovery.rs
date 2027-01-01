@@ -132,15 +132,19 @@ fn encoded_discovery_validates_the_role_before_emitting_any_bytes() {
 }
 
 #[test]
-fn a_sheet_requiring_integrity_is_neither_requested_nor_applied() {
+fn a_sheet_that_is_not_the_described_one_never_applies() {
     let html = "<link rel=StyleSheet href=site.css INTEGRITY='sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='>
-                <link rel=stylesheet href=unavailable.css integrity=unknown>
+                <link rel=stylesheet href=unavailable.css integrity=sha512-AAAA>
                 <link rel=stylesheet href=ordinary.css integrity='  '>
                 <img class=gone src=kept.png>";
-    assert_eq!(scan(html, Phase::Sheets).unwrap(), ["ordinary.css"]);
+    // The second can match nothing, since its digest is too short.
+    assert_eq!(
+        scan(html, Phase::Sheets).unwrap(),
+        ["site.css", "ordinary.css"]
+    );
     // Even a caller supplying site.css cannot use its display:none rule.
     assert_eq!(scan(html, Phase::Images).unwrap(), ["kept.png"]);
-    let shared = "<link rel=stylesheet href=site.css integrity=required>
+    let shared = "<link rel=stylesheet href=site.css integrity=sha384-AAAA>
                   <link rel=stylesheet href=site.css>
                   <img class=gone src=hidden.png>";
     assert_eq!(scan(shared, Phase::Sheets).unwrap(), ["site.css"]);

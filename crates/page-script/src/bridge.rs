@@ -59,6 +59,12 @@ pub fn install<'js>(
         })?,
     )?;
     host.set(
+        "holds",
+        Function::new(ctx.clone(), |described: String, body: String| {
+            engine::css::integrity_holds(&described, &body)
+        })?,
+    )?;
+    host.set(
         "skipped",
         Function::new(ctx.clone(), |address: String| {
             Url::parse(&address).is_ok_and(|url| skipped(url.origin().host()))

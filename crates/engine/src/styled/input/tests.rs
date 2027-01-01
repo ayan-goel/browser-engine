@@ -11,6 +11,7 @@ fn setup_uses_one_pass_over_current_computed_values() {
         let policy = InlinePolicy {
             block_elements: bits & 1 != 0,
             block_attributes: bits & 2 != 0,
+            ..Default::default()
         };
         let styles = compute_with_policy(&doc, &|_| None, policy);
         // The percentage width needs cell sizing but cannot by itself

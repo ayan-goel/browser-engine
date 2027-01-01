@@ -1,12 +1,26 @@
 //! Which sheets a document names, for the scans and the cascade alike.
 use super::{import, media};
-use crate::css::{InlinePolicy, Linked, View, token::stylesheet};
+use crate::css::{InlinePolicy, Linked, View, integrity, token::stylesheet};
 use crate::html::{Document, NodeId, NodeKind};
 
 /// One place in the document that supplies rules.
 pub(super) enum Source<'a> {
     Inline(&'a str),
-    Linked(&'a str),
+    /// A reference and what its sheet has to be, if the page says so.
+    Linked(&'a str, Option<&'a str>),
+}
+
+impl<'a> Source<'a> {
+    /// The rules to read, or nothing for a sheet that is missing or is not
+    /// the one that the page described.
+    pub fn text(&self, linked: Linked<'_, 'a>) -> Option<&'a str> {
+        match *self {
+            Self::Inline(css) => Some(css),
+            Self::Linked(href, wanted) => {
+                linked(href).filter(|css| wanted.is_none_or(|text| integrity::holds(text, css)))
+            }
+        }
+    }
 }
 
 /// The sheets that apply to this view, in document order. Discovery and
@@ -49,19 +63,17 @@ pub(super) fn sources<'a>(
             }
         } else if name == "link"
             && !attributes.contains_key("disabled")
-            // The name-only loader cannot verify integrity metadata, even
-            // for a cached sheet.
-            && attributes
-                .get("integrity")
-                .is_none_or(|value| value.trim_ascii().is_empty())
             && let (Some(rel), Some(href)) = (attributes.get("rel"), attributes.get("href"))
         {
             let has = |word| {
                 rel.split_ascii_whitespace()
                     .any(|s| s.eq_ignore_ascii_case(word))
             };
-            if has("stylesheet") && !has("alternate") {
-                found.push(Source::Linked(href));
+            let described = attributes.get("integrity").map(String::as_str);
+            let check = described.filter(|_| !policy.sheets_checked);
+            // Nobody has to fetch a sheet that could never match.
+            if has("stylesheet") && !has("alternate") && described.is_none_or(integrity::possible) {
+                found.push(Source::Linked(href, check));
             }
         }
     }
@@ -80,7 +92,7 @@ pub(in crate::css) fn references<'a>(
     let mut found = Vec::new();
     let sources = sources(doc, elements, policy, view);
     for source in &sources {
-        if let Source::Linked(href) = source {
+        if let Source::Linked(href, _) = source {
             found.push(*href);
         }
     }
@@ -88,11 +100,7 @@ pub(in crate::css) fn references<'a>(
         return found;
     };
     for source in sources {
-        let css = match source {
-            Source::Inline(css) => Some(css),
-            Source::Linked(href) => linked(href),
-        };
-        if let Some(css) = css {
+        if let Some(css) = source.text(linked) {
             import::follow(css, linked, view, 1, &mut found);
         }
     }

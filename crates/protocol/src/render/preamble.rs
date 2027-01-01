@@ -15,9 +15,32 @@ pub(super) struct Preamble {
     policies: Policies,
     /// Summaries that open or close a section, by its place in the page.
     pub sections: Vec<(NodeId, usize)>,
+    /// Linked sheets by name, with what the page says each one has to be.
+    described: Vec<(String, String)>,
 }
 
 impl Preamble {
+    /// Note the sheets that the page describes. A base can follow them.
+    pub fn describe(&mut self, doc: &Document) {
+        let mut stack = vec![doc.root()];
+        while let Some(node) = stack.pop().and_then(|id| doc.get(id)) {
+            if let NodeKind::Element { name, attributes } = &node.kind
+                && name == "link"
+                && let (Some(href), Some(text)) =
+                    (attributes.get("href"), attributes.get("integrity"))
+            {
+                self.described.push((self.name(href), text.clone()));
+            }
+            stack.extend(&node.children);
+        }
+    }
+
+    /// Whether this file may stand for the sheet that the page names.
+    pub fn accepts(&self, name: &str, file: &str) -> bool {
+        let mut described = self.described.iter().filter(|(known, _)| known == name);
+        described.all(|(_, text)| engine::css::integrity_holds(text, file))
+    }
+
     pub fn read(doc: &Document) -> Self {
         let mut found = Self::default();
         let mut stack = vec![doc.root()];

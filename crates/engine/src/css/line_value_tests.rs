@@ -101,6 +101,7 @@ fn style_restrictions_select_the_typed_value_even_when_pixels_match() {
         let policy = InlinePolicy {
             block_elements,
             block_attributes,
+            ..Default::default()
         };
         let map = compute_with_policy(&doc, &sheet, policy);
         assert_eq!(map[&child].computed_line_height(), expected);

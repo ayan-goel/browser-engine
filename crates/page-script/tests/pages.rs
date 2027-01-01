@@ -267,3 +267,25 @@ fn a_library_learns_which_selectors_it_has_to_answer_itself() {
         "<p id=\"out\">SyntaxError,SyntaxError,false,false,SyntaxError</p>"
     );
 }
+
+#[test]
+fn a_described_script_runs_only_if_it_is_that_file() {
+    let code = "out_.textContent = 'ran'";
+    for (digest, text) in [
+        (
+            "QEW9Riid/piBa4pSzIfBd40WVrRaD8VGeaStnSnnrmBkTZYkgABB5FHoZoL11ZDc",
+            "ran",
+        ),
+        (
+            "cDZ11LoZoHF5BBAgkYZTkBmrnnSntSaeGV8DaRrVW04dBfIzSp4aBip/diiR9WEQ",
+            "-",
+        ),
+    ] {
+        let mut request = page(&format!(
+            "<p id=out>-</p><script>const out_ = document.getElementById('out')</script>\
+             <script src=a.js integrity=sha384-{digest}></script>"
+        ));
+        request.files.push(script("https://a.test/dir/a.js", code));
+        assert_eq!(body(&request), format!("<p id=\"out\">{text}</p>"));
+    }
+}

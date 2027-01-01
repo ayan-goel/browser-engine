@@ -10,6 +10,14 @@ Distribution remains disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Described files
+
+**2027-01-01 · Revision 1.94 · M4, R02, R05, F03, J01, S01–S02**
+
+Sheets with an `integrity` attribute were never loaded, so the Bootstrap and
+Kubernetes sites came without any style. They are now compared with their
+digest, and so are scripts. [ADR 331](decisions/331-described-files.md).
+
 ## Presses on pages
 
 **2027-01-01 · Revision 1.93 · M4, M5, B06–B09, J01–J03, S01–S04**

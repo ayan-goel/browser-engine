@@ -27,6 +27,7 @@ impl Prepared {
         let styles = InlinePolicy {
             block_elements: blocks & 1 != 0,
             block_attributes: blocks & 2 != 0,
+            ..Default::default()
         };
         Some(Self {
             document,

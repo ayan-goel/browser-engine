@@ -1988,6 +1988,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.94 | 2027-01-01 | [Described files](docs/progress.md#described-files) style and run a page only if they match its `integrity` digests (M4, R02, R05, F03, J01, S01–S02). |
 | 1.93 | 2027-01-01 | [Presses on pages](docs/progress.md#presses-on-pages) open menus, tabs and sections that scripts control (M4, M5, B06–B09, J01–J03, S01–S04). |
 | 1.92 | 2027-01-01 | [Parts side by side](docs/progress.md#parts-side-by-side) load six files of a page at once (M4, N01–N05, F01–F03, S01–S04). |
 | 1.91 | 2026-12-31 | [Scripts on public pages](docs/progress.md#scripts-on-public-pages) run in their own sealed worker before a page is drawn (M4, M5, F01–F04, J01–J03, S01–S04, V01–V04). |

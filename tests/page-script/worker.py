@@ -15,8 +15,9 @@ ADDRESS = b"https://a.test/"
 NEEDS, DOCUMENT, UNCHANGED = 13, 14, 15
 
 
-def packet(html, tag=12):
-    body = struct.pack("<HHQB", 1100, 900, 1_767_225_600_000, 1)
+def packet(html, tag=12, presses=()):
+    body = struct.pack("<HHQBB", 1100, 900, 1_767_225_600_000, 1, len(presses))
+    body += struct.pack(f"<{len(presses)}I", *presses)
     body += struct.pack("<H", len(ADDRESS)) + ADDRESS + struct.pack("<I", len(html)) + html
     return b"BE\x04" + bytes([tag]) + struct.pack("<QQQI", *IDS, len(body)) + body
 
@@ -31,8 +32,8 @@ def run(data, args=("1", "2", "3", "--page-script"), **streams):
     return done, time.monotonic() - begin
 
 
-def reply(html):
-    done, took = run(packet(html))
+def reply(html, presses=()):
+    done, took = run(packet(html, presses=presses))
     assert done.returncode == 0, done.returncode
     assert done.stdout[:3] == b"BE\x04" and struct.unpack("<QQQ", done.stdout[4:28]) == IDS
     return done.stdout[3], done.stdout[32:], took
@@ -42,6 +43,13 @@ tag, body, _ = reply(b"<p id=p>before<script>document.getElementById('p').textCo
 assert tag == DOCUMENT and b"after it ran" in body and b"<script" not in body, body
 tag, body, _ = reply(b"<p>x<script src=app.js></script>")
 assert tag == NEEDS and body == b"\x01\x15\x00https://a.test/app.js", body
+# A press repeats the run and then reaches the element with that number.
+BUTTON = b"<button>A</button><script>document.querySelector('button').onclick = e => e.target.textContent = 'B'</script>"
+tag, body, _ = reply(BUTTON)
+number = int(body.split(b'data-be-press="')[1].split(b'"')[0])
+tag, body, _ = reply(BUTTON, (number,))
+assert tag == DOCUMENT and b">B</button>" in body, body
+assert reply(BUTTON, (999,))[0] == UNCHANGED
 # One long task may use the whole budget. It is not cut off at 100 ms.
 LONG = (b"<p id=p>before<script>let n = 0; for (let i = 0; i < 1e7; i++) n += i;"
         b"document.getElementById('p').textContent = 'after it ran'</script>")

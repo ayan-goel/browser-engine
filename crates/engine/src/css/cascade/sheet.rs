@@ -1,10 +1,4 @@
-use super::{
-    Rule, Rules, UNLAYERED,
-    import::Import,
-    media,
-    source::{Source, sources},
-    supports,
-};
+use super::{Rule, Rules, UNLAYERED, import::Import, media, source::sources, supports};
 use crate::css::{
     Faces, InlinePolicy, View,
     selector::{self, List, Place, Selector, tree::Tree},
@@ -230,13 +224,9 @@ pub(in crate::css) fn stylesheets<'a>(
         parent: None,
     };
     for source in sources(doc, elements, policy, view) {
-        let css = match source {
-            Source::Inline(css) => Some(css),
-            // Only the caller's table can supply bytes. A missing sheet
-            // cannot block later ones.
-            Source::Linked(href) => linked(href),
-        };
-        if let Some(css) = css {
+        // Only the caller's table can supply bytes. A missing sheet cannot
+        // block later ones.
+        if let Some(css) = source.text(linked) {
             sheets.append(css, &scope);
         }
     }

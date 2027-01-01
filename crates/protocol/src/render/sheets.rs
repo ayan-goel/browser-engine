@@ -3,7 +3,7 @@ use super::Preamble;
 use crate::{Grammar, Resource};
 use engine::map::HashSet;
 use std::cell::{Cell, RefCell};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Repeated references can expand a small packet into many copies of parsed
 /// rules. A fixture pays for every use. The packet already bounds the sheets
@@ -12,6 +12,8 @@ pub(super) struct Sheets<'a> {
     resources: &'a BTreeMap<String, Resource>,
     /// Sheets of a public page whose addresses had to change.
     moved: BTreeMap<&'a str, String>,
+    /// Files that are not what the page described. They style nothing.
+    wrong: BTreeSet<&'a str>,
     preamble: Option<&'a Preamble>,
     left: Cell<usize>,
     used: RefCell<HashSet<String>>,
@@ -25,14 +27,23 @@ impl<'a> Sheets<'a> {
         preamble: Option<&'a Preamble>,
     ) -> Self {
         let mut spare = grammar.sheet();
+        let mut wrong = BTreeSet::new();
         let sheets = resources.iter().filter_map(|(name, resource)| {
             let Resource::Sheet(css) = resource else {
                 return None;
             };
+            // INVARIANT: Judge the file as it came. Moving an address in it
+            // changes the text, so no later step could still tell.
+            if preamble.is_some_and(|page| !page.accepts(name, css)) {
+                wrong.insert(name.as_str());
+                return None;
+            }
             Some((name.as_str(), relocate(name, css, &mut spare)?))
         });
+        let moved = preamble.map(|_| sheets.collect()).unwrap_or_default();
         Self {
-            moved: preamble.map(|_| sheets.collect()).unwrap_or_default(),
+            moved,
+            wrong,
             resources,
             preamble,
             left: Cell::new(grammar.sheet()),
@@ -49,6 +60,9 @@ impl<'a> Sheets<'a> {
         let Resource::Sheet(css) = self.resources.get(name)? else {
             return None;
         };
+        if self.wrong.contains(name) {
+            return None;
+        }
         let css = self.moved.get(name).unwrap_or(css);
         if self.preamble.is_some() && self.used.borrow_mut().insert(name.to_owned()) {
             return Some(css);
@@ -151,4 +165,19 @@ fn addresses_in_a_sheet_become_relative_to_the_document() {
     assert_eq!(relocate("t.css", css, &mut 100), None);
     assert_eq!(relocate("/t/a.css", "p{}", &mut 100), None);
     assert_eq!(relocate("long/t.css", css, &mut 9), None);
+}
+
+#[cfg(test)]
+#[test]
+fn a_described_sheet_is_judged_before_its_addresses_move() {
+    let page = "<base href=/d/><body><link rel=stylesheet href=s/a.css integrity='sha256-9+MhNz/Lb7Ph3JyzNjve+/iC7aAYPFdb+YXkTVymSR4='>";
+    let (_, preamble) = super::page_document(page.as_bytes()).unwrap();
+    let name = preamble.name("s/a.css");
+    for (css, applies) in [("a{b:url(x.png)}", true), ("a{b:url(y.png)}", false)] {
+        let resources = [(name.clone(), Resource::Sheet(css.to_owned()))].into();
+        let sheets = Sheets::new(Grammar::Page, &resources, Some(&preamble));
+        let text = sheets.get("s/a.css");
+        assert_eq!(text.is_some(), applies);
+        assert!(text.is_none_or(|text| text != css && text.contains("x.png")));
+    }
 }
