@@ -56,8 +56,7 @@ pub(super) fn canonical<'a>(name: &str, values: &[Token<'a>]) -> Option<(String,
         "font-style" if matches!(values.first(), Some(Name(s)) if s.eq_ignore_ascii_case("oblique")) => {
             (renamed, Some(vec![Name("italic")]))
         }
-        // Both are how pages keep text for screen readers alone. Any other
-        // shape would cut a box, which this engine leaves whole.
+        // Both are how pages keep text for screen readers alone.
         "clip" | "clip-path" if vanishes(values) => ("visibility", Some(vec![Name("hidden")])),
         _ => (renamed, None),
     };

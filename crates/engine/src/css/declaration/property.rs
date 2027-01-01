@@ -100,7 +100,7 @@ pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
             Property::Ink(ink::Property::parse(name, values)?)
         }
         "clear" | "visibility" | "opacity" | "box-shadow" | "object-fit" | "object-position"
-        | "aspect-ratio" | "text-overflow" | "line-clamp" => {
+        | "aspect-ratio" | "text-overflow" | "line-clamp" | "clip-path" => {
             Property::Extra(extra::Property::parse(name, values)?)
         }
         "content" | "counter-reset" | "counter-increment" => {

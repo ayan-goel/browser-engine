@@ -165,6 +165,9 @@ impl<'a> Entry<'a> {
                 transform,
             )));
         }
+        if !measuring && let Some(crop) = crop::Scope::open(flow, start.border_start(), style) {
+            pending.push(Visit::Crop(crop));
+        }
         let parent = std::mem::replace(&mut flow.block, child);
         if independent {
             lines.marker = None;

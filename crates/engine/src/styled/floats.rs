@@ -6,6 +6,9 @@ mod side;
 pub(super) use beside::{Beside, Need};
 use side::Side;
 
+/// One layout unit of other engines.
+const SLACK: f64 = 1. / 64.;
+
 pub(super) struct Exclusions {
     left: Side,
     right: Side,
@@ -63,7 +66,9 @@ impl Exclusions {
             let band = self.band(block, y);
             // An oversized item overflows only after the last obstruction.
             // Jump to an actual change even for zero line height.
-            if width <= band.right - band.left
+            // Edges far from the origin round, so a box as wide as its floats
+            // would otherwise push the last one down.
+            if width <= band.right - band.left + SLACK
                 || !band.next.is_finite()
                 || band.next <= y
                 || band.left == block.x && band.right == block.x + block.width

@@ -26,6 +26,7 @@ mod color;
 mod color_tests;
 mod computed;
 mod container;
+mod crop;
 mod declaration;
 mod decoration;
 mod dimensions;

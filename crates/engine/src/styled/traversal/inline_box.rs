@@ -68,6 +68,13 @@ impl<'a> Item<'a> {
                     replacement.height(),
                     local.scene,
                 );
+            } else if side != Float::None
+                && let Some(outer) = flow.atomic.probe.as_mut()
+            {
+                outer.float(atomic::Widths {
+                    minimum: replacement.minimum(),
+                    preferred: replacement.width(),
+                });
             } else {
                 lines.image(replacement, marker, wraps, flow);
             }

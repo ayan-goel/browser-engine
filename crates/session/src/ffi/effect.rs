@@ -45,7 +45,7 @@ fn reason(reason: Reason) -> (u32, u16) {
         Reason::Status(status) => return (5, status),
         Reason::Unsupported => 6,
         Reason::TooLarge => 7,
-        Reason::Renderer => 8,
+        Reason::Renderer | Reason::Garbled => 8,
         Reason::TimedOut => 9,
         Reason::Unavailable => 10,
     };

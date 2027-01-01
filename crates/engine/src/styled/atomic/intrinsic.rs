@@ -62,13 +62,22 @@ pub(in crate::styled) struct Probe {
     pub widths: Widths,
     pub line: f64,
     pub started: bool,
+    /// Outer widths of the floats that can stand beside this line.
+    floats: f64,
 }
 
 impl Probe {
     pub fn finish(&mut self) {
-        self.widths.preferred = self.widths.preferred.max(self.line);
-        self.line = 0.;
+        self.widths.preferred = self.widths.preferred.max(self.line + self.floats);
+        (self.line, self.floats) = (0., 0.);
         self.started = false;
+    }
+
+    /// Floats line up next to each other and to the text around them. Only
+    /// the widest one counts where every line may break.
+    pub fn float(&mut self, widths: Widths) {
+        self.widths.minimum = self.widths.minimum.max(widths.minimum);
+        self.floats += widths.preferred;
     }
 }
 

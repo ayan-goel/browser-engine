@@ -211,11 +211,14 @@ pub(super) fn place<'a>(
             containing::clip(scene, first, height, clip);
         }
         group::wrap(&mut scene.items, first, group::around(input, point.id));
-        if !containing.fixed && first < scene.items.len() {
+        let painted = first..scene.items.len();
+        let mut start = first;
+        if !painted.is_empty() && (style.stack_level() < 0 || !containing.fixed) {
             let moved = (&mut ranges, &mut sticky);
             if style.stack_level() < 0 {
-                let at = beneath(&scene.items[..first], &basis);
-                strata.insert(scene, first, at, moved);
+                let whole = basis.height.unwrap_or(height);
+                start = beneath(&scene.items[..first], &basis, whole);
+                strata.insert(scene, first, start, moved);
             } else {
                 strata.settle(scene, first, point.id, moved);
             }
@@ -224,8 +227,10 @@ pub(super) fn place<'a>(
             // Fixed descendants paint in the viewport even if all ordinary
             // content has scrolled away. They never extend the scroll range.
             scene.height = height;
-            if first < scene.items.len() {
-                ranges.push(first..scene.items.len());
+            if !painted.is_empty() {
+                // Replay walks the ranges in paint order.
+                let turn = ranges.partition_point(|range| range.start < start);
+                ranges.insert(turn, start..start + painted.len());
             }
         }
     }
@@ -243,9 +248,10 @@ pub(super) fn place<'a>(
 }
 
 /// Where a layer below its surroundings goes: on top of the backgrounds of
-/// the boxes around it and under everything they hold.
-fn beneath(items: &[Item], basis: &Containing) -> usize {
-    let height = basis.height.unwrap_or(0.);
+/// the boxes around it and under everything they hold. `height` is that of
+/// the whole page where nothing smaller contains the layer, or a bar across
+/// the top of the page would count as its background.
+fn beneath(items: &[Item], basis: &Containing, height: f64) -> usize {
     let covers = |item: &&Item| {
         let (b, slack) = (item.bounds, 0.5);
         matches!(

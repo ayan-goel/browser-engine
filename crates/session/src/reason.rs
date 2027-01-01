@@ -12,6 +12,9 @@ pub enum Reason {
     Unsupported,
     TooLarge,
     Renderer,
+    /// The renderer answered with bytes that break its contract. Nothing it
+    /// sends about this page is worth another try.
+    Garbled,
     TimedOut,
     /// One of the browser's own services is gone or broke its contract.
     Unavailable,
@@ -26,6 +29,7 @@ impl Reason {
             | Self::Connection
             | Self::Status(_)
             | Self::Renderer
+            | Self::Garbled
             | Self::TimedOut
             | Self::Unavailable => true,
             Self::Address | Self::Certificate | Self::Unsupported | Self::TooLarge => false,

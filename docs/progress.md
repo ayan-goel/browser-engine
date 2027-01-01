@@ -9,6 +9,14 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Whole sheets and floats
+
+**2026-12-31 · Revision 1.88 · M4, R02, R05–R06, S03**
+
+Large sheets are no longer dropped, boxes make room for all their floats,
+layers below zero stay below, and `clip-path: inset()` cuts.
+[ADR 325](decisions/325-whole-sheets.md) has the causes and what remains.
+
 ## Renderer cost
 
 **2026-12-31 · Revision 1.87 · M4, R02–R09, F03, S03**

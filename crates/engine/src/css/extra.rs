@@ -1,8 +1,9 @@
 //! Rare box values. One pointer in the optional effects holds them all, so
 //! other decorated elements never carry the individual fields.
 use super::{
-    Aspect, Computed, Length,
+    Aspect, Computed, Edges, Length,
     clear::Sides,
+    crop,
     declaration::{Choice, Specified},
     decoration,
     generated::Generated,
@@ -23,6 +24,7 @@ pub(super) enum Property {
     Shadow(Choice<shadow::List>),
     Ellipsis(Choice<bool>),
     Clamp(Choice<Option<u16>>),
+    Crop(Choice<Option<crop::Crop>>),
 }
 
 #[derive(Default)]
@@ -36,6 +38,7 @@ pub(super) struct Draft {
     shadow: Choice<shadow::List>,
     ellipsis: Choice<bool>,
     clamp: Choice<Option<u16>>,
+    crop: Choice<Option<crop::Crop>>,
     pub decoration: decoration::Draft,
     /// The length of a `vertical-align` without a keyword.
     pub raise: Choice<Measure>,
@@ -71,6 +74,7 @@ impl Property {
                 [Number(n, "")] if *n >= 1. && n.fract() == 0. => Some(Some(n.min(9999.) as u16)),
                 _ => None,
             })?),
+            "clip-path" => Self::Crop(crop::Crop::parse(tokens)?),
             // Collapse removes table tracks, which this subset cannot do.
             "visibility" => Self::Hidden(Choice::parse(tokens, true, |v| match v {
                 [Name(s)] if s.eq_ignore_ascii_case("hidden") => Some(true),
@@ -97,6 +101,7 @@ impl Property {
             Self::Shadow(value) => draft.shadow = value.clone(),
             Self::Ellipsis(value) => draft.ellipsis = *value,
             Self::Clamp(value) => draft.clamp = *value,
+            Self::Crop(value) => draft.crop = *value,
         }
     }
 }
@@ -131,6 +136,9 @@ impl Draft {
             },
             ellipsis: self.ellipsis.resolve(false, parent.cut().0, |v| v),
             clamp: self.clamp.resolve(None, parent.cut().1, |v| v),
+            crop: self.crop.resolve(None, parent.crop().map(Box::new), |v| {
+                v.map(|crop| Box::new(crop.resolve(output.font.size, rem)))
+            }),
             generated: None,
             raise: inline_shift::raise(self.raise, parent, output, rem),
         };
@@ -155,6 +163,7 @@ pub(crate) struct Extra {
     shadows: Box<[Shadow]>,
     ellipsis: bool,
     clamp: Option<u16>,
+    crop: Option<Box<Edges<Length>>>,
     generated: Option<Generated>,
     // Kept only for an explicit inherit.
     raise: Length,
@@ -170,6 +179,7 @@ impl Default for Extra {
             shadows: Box::default(),
             ellipsis: false,
             clamp: None,
+            crop: None,
             generated: None,
             raise: Length::Px(0.),
         }
@@ -209,6 +219,10 @@ impl Computed {
         let clips = self.overflow() != super::Overflow::Visible;
         let extra = self.extra().filter(|_| clips);
         extra.map_or((false, None), |e| (e.ellipsis, e.clamp))
+    }
+
+    pub(crate) fn crop(&self) -> Option<Edges<Length>> {
+        self.extra()?.crop.as_deref().copied()
     }
 
     /// Outer shadows in source order. The first one paints on top.

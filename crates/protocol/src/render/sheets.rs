@@ -1,17 +1,20 @@
 //! The linked sheets one pass may read, charged against one allowance.
 use super::Preamble;
 use crate::{Grammar, Resource};
-use std::cell::Cell;
+use engine::map::HashSet;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 
 /// Repeated references can expand a small packet into many copies of parsed
-/// rules, so every use counts, not every file.
+/// rules. A fixture pays for every use. The packet already bounds the sheets
+/// of a public page together, so there only a repeated use counts.
 pub(super) struct Sheets<'a> {
     resources: &'a BTreeMap<String, Resource>,
     /// Sheets of a public page whose addresses had to change.
     moved: BTreeMap<&'a str, String>,
     preamble: Option<&'a Preamble>,
     left: Cell<usize>,
+    used: RefCell<HashSet<String>>,
     refused: Cell<bool>,
 }
 
@@ -33,6 +36,7 @@ impl<'a> Sheets<'a> {
             resources,
             preamble,
             left: Cell::new(grammar.sheet()),
+            used: Default::default(),
             refused: Cell::new(false),
         }
     }
@@ -46,6 +50,9 @@ impl<'a> Sheets<'a> {
             return None;
         };
         let css = self.moved.get(name).unwrap_or(css);
+        if self.preamble.is_some() && self.used.borrow_mut().insert(name.to_owned()) {
+            return Some(css);
+        }
         let left = self.left.get().checked_sub(css.len());
         self.refused.set(self.refused.get() || left.is_none());
         self.left.set(left?);
@@ -91,6 +98,21 @@ fn relocate(name: &str, css: &str, spare: &mut usize) -> Option<String> {
     }
     out.push_str(rest);
     Some(out)
+}
+
+#[cfg(test)]
+#[test]
+fn only_repeated_sheets_of_a_page_are_charged() {
+    let (_, preamble) = super::page_document(b"<p>x").unwrap();
+    let css = " ".repeat(Grammar::Page.sheet() * 3 / 4);
+    let names = ["/a.css", "/b.css"];
+    let resources = names
+        .map(|name| (name.to_owned(), Resource::Sheet(css.clone())))
+        .into();
+    let sheets = Sheets::new(Grammar::Page, &resources, Some(&preamble));
+    // The packet already carried both. Further copies share one allowance.
+    let seen = ["/a.css", "/b.css", "/a.css", "/b.css"].map(|name| sheets.get(name).is_some());
+    assert_eq!(seen, [true, true, true, false]);
 }
 
 #[cfg(test)]

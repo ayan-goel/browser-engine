@@ -8,6 +8,7 @@ mod aspect;
 mod atomic;
 mod boxes;
 mod canvas;
+mod crop;
 mod flex;
 mod floats;
 mod form;

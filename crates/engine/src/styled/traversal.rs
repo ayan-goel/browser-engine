@@ -9,6 +9,7 @@ mod overflow;
 mod replaced;
 mod share;
 mod tables;
+use crate::css::Sides;
 use contexts::Contexts;
 pub(super) use legend::Legend;
 
@@ -108,7 +109,12 @@ pub(super) fn walk<'a>(
                 } else {
                     Float::None
                 };
-                if side != Float::None {
+                // Widths are measured on one long line, which a float joins
+                // unless it clears the ones before it.
+                let joins = (flow.atomic.probe.is_some()
+                    || matches!(probe, Some(table::Probe::Max)))
+                    && style.clears() == Sides::NONE;
+                if side != Float::None && !joins {
                     lines.finish(&mut flow, None);
                 }
                 if block {

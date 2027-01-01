@@ -305,6 +305,7 @@
 | [322 · Page sections](322-sections.md) | Ordinary sites | M4, R02, B06–B09, S03, closed sections open on a press |
 | [323 · Kept connections](323-kept-connections.md) | Ordinary sites | M4, N01–N05, F01, S01–S04, one verified connection serves the parts of a page |
 | [324 · Renderer cost](324-renderer-cost.md) | Ordinary sites | M4, R02–R09, F03, S03, cheaper decoding and styles, pictures within a budget |
+| [325 · Whole sheets and floats](325-whole-sheets.md) | Ordinary sites | M4, R02, R05–R06, S03, sheet allowance, intrinsic float widths, negative layers, inset paths |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

@@ -131,6 +131,10 @@ impl<'a> Suspended<'a> {
         let (width, metrics) = if let Some(probe) = child.atomic.probe {
             sizes.boxes.insert(id, probe.widths);
             let widths = probe.widths.outer(edge);
+            if let Some(outer) = flow.atomic.probe.as_mut().filter(|_| side != Float::None) {
+                outer.float(widths);
+                return self.outer;
+            }
             (
                 widths.preferred,
                 Metrics {

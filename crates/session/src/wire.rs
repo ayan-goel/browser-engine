@@ -31,7 +31,8 @@ fn refused(error: Error) -> Reason {
         // The guest refuses documents whose policy or encoding it cannot
         // honor. That is a limit of the browser rather than a crash.
         Error::Rejected(Failure::Document) => Reason::Unsupported,
-        _ => Reason::Renderer,
+        Error::Rejected(_) => Reason::Renderer,
+        _ => Reason::Garbled,
     }
 }
 
